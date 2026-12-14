@@ -1,0 +1,40 @@
+# Mitch' Automatic Day Trader (MAD Trader)
+
+Task 001 • Proposed product specification • Awaiting review
+
+## Purpose and scope
+
+Give a researcher a reproducible answer to a practical question. Under identical market information, capital and execution costs, how do three strategies perform independently and after challenging one another? Every result should be traceable from an observed event to a decision and its simulated cash impact.
+
+**Verified starting point.** The [repository audit](REPOSITORY_AUDIT.md) describes eleven command-line skills. The capabilities below are requirements for a future standalone platform.
+
+**Planning assumptions.** Begin with one local operator, USD cash, whole shares, long-only US-listed common stocks and nonleveraged ETFs, regular sessions and five-minute historical bars. Use synthetic or permitted snapshots. Exclude live trading, leverage, shorting, options, real account access and automatic deployment of learned changes. Alpaca paper is the first proposed external simulator after separate review.
+
+## Required workflows and acceptance criteria
+
+| ID | Workflow | Evidence required for acceptance |
+|---|---|---|
+| R1 | Configure an experiment | Save immutable initial balance, universe, time range, decision interval, execution assumptions, agent versions, seed and validated risk profile. Reject invalid or incomplete inputs before starting. |
+| R2 | Scan and enrich | Rank eligible stocks and ETFs using completed bars, liquidity and technical indicators. Show freshness and exclusions. Attribute every news and sentiment feature to records available then. Missing sentiment is explicit. |
+| R3 | Compare strategies | Conservative requires stronger confirmation and a smaller proposed allocation. Balanced uses baseline criteria. Aggressive can propose earlier or more frequent entries within the same hard ceilings. Version the numerical rules before evaluation. |
+| R4 | Challenge recommendations | Capture independent proposals before sharing them. Allow one bounded round of evidence-based objections and revisions. Preserve dissent and log abstention on unresolved conflicts. Compare a separate consensus portfolio with all three originals. |
+| R5 | Enforce limits | Check budget, reserved cash, per-order and aggregate exposure, loss limits, entry counts, session windows, protection and stop state on every action. Even unanimous proposals cannot bypass a veto. |
+| R6 | Simulate and reconcile | Replay orders, partial fills, cancellations, fees and exits against a deterministic clock. Rebuild cash, positions and net performance from events. A duplicate fill has zero additional effect. |
+| R7 | Inspect the dashboard | Show simulation mode, run controls, data age, risk headroom, stop status, watchlist, proposal history, objections, veto reasons, order timeline, exposure, equity curves and drawdowns. Drill from any fill to evidence and export a run manifest. |
+| R8 | Learn under supervision | Produce offline candidate versions with change rationale, trial count, holdout results and adverse scenarios. Only explicit human approval can select a new version for future runs. Historical runs remain immutable. |
+| R9 | Operate independently | Recover from interruption with the stop state preserved. Reconcile before resuming. Swapping model or simulation providers must pass the same contract tests. |
+
+## Evaluation protocol
+
+Give each independent portfolio and the consensus portfolio a separate copy of the same hypothetical budget, never a shared cash pool. Compare on matched dates, symbols, latency and fee schedules. Include cash and a fixed passive benchmark with consistent corporate-action accounting. Report net return, maximum peak-to-trough drawdown, turnover, exposure, costs, trade count, veto rate and sample uncertainty. Include idle sessions and failed runs. Label comparisons invalid when inputs differ materially.
+
+Repeat with debate disabled and with deterministic features alone. Retain the more expensive model layer only if predeclared out-of-sample criteria justify incremental cost. Reproduction requires identical ordered economic events and balances from frozen inputs and recorded model outputs.
+
+## Unresolved questions for review
+
+- Which symbols, time period, benchmark and licensed dataset should define the first comparison?
+- What simulated capital, per-trade risk, daily drawdown, maximum concentration and data-age limits should each approved profile use?
+- Should a stop freeze simulation time immediately or allow a separate supervised liquidation scenario? The [design](ARCHITECTURE.md) proposes a freeze.
+- What monthly spending cap, storage retention, hosting region and dashboard access model are acceptable?
+
+The inherited example amounts are test inputs only. No risk profile or external subscription has been approved.

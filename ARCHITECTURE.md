@@ -1,0 +1,60 @@
+# MAD Trader architecture proposal
+
+**Status** • Design for review. The [current implementation](REPOSITORY_AUDIT.md) is a collection of scripts.
+
+## Deployment and technology
+
+Start with a modular Python 3.12 application, one authoritative simulation writer per run and a local HTTP interface. A single transaction boundary makes replay and recovery simpler. Add process workers for independent runs when profiling shows contention. Keep the same domain contracts on a later server.
+
+| Layer | Recommendation | Reason |
+|---|---|---|
+| Contracts and API | Pydantic strict schemas, FastAPI, versioned OpenAPI and generated TypeScript client | Validate at the boundary and share types with the dashboard |
+| Domain | Pure Python, Decimal or integer ticks, UTC instants, zoneinfo and a pinned exchange calendar | Reuse calculations while controlling time, rounding and half days |
+| Transactions | SQLite with foreign keys and WAL locally, SQLAlchemy and Alembic migrations, PostgreSQL for concurrent hosted writers | Atomic reservations and uniqueness locally, row locks and separate roles on server |
+| Research | Immutable Parquet partitions and DuckDB queries, local disk first, versioned object storage later | Efficient column scans without loading long histories into the ledger |
+| Dashboard | React, TypeScript, Vite, accessible tables, interactive charts and server-sent events | Inspect runs and stream updates without exposing trading tools |
+| Quality and operations | Locked dependencies, pytest plus existing unittest, Hypothesis, Ruff, type checks, CI, structured logs and metrics | Detect boundary regressions and repeat environments. Add container deployment after local recovery tests. |
+
+## Information flow and ports
+
+1. **MarketData and NewsSource** adapters normalize instrument ID, venue, event time, bar end, publication, first receipt, revision, source and payload hash. Reject malformed OHLC, nonfinite values, negative volume and inconsistent clocks. Use effective-dated membership and corporate actions. Preserve raw and adjusted series separately.
+2. **ReplayClock** releases records only after availability and bar completion. Where arrival is unknown, apply a disclosed conservative lag or exclude the record. Break ties by defined event priority, source sequence and stable ID. Process stop commands before new exposure. A fill cannot consume market information predating order eligibility.
+3. **FeatureEngine** computes indicators once per snapshot. Link features to inputs. A **ModelProvider** can enrich deduplicated stories or critique a proposal. Persist validated responses, model and prompt versions, cost and availability. Replay consumes recordings without a model call.
+4. **Strategy** receives a read-only snapshot and its portfolio. Return action, symbol, size request, stop, expiry, reasons and evidence IDs. Run three agents independently. A coordinator collects objections and final votes. Proposed consensus requires two matching directions, uses the smallest supporting size and abstains on incompatible protection or missing required evidence. Preserve original portfolios.
+5. **RiskController** alone evaluates and reserves capacity. **Execution** accepts only an authorized instruction. **SimulationBroker** implements submit, cancel, status and fill events. Keep a separate optional Alpaca paper adapter behind a later approval gate. Use capability checks and reject unsupported semantics. No live adapter.
+6. **Ledger** owns cash and positions. **Analytics** rebuilds views and performance. **ExperimentRegistry** stores candidate comparisons. It cannot change active policy.
+
+## Deterministic risk and lifecycle
+
+Profiles are immutable per run. Operator-approved global ceilings bound every profile. Invalid limits, absent required prices, unknown calendar sessions, unreconciled holdings or audit write failure halt admissions. Validate positive finite quantities, tick sizes and all money fields before comparisons.
+
+- Calculate spendable cash as settled simulation cash less buffer and outstanding buy reservations. Check worst permitted fill plus fees against this amount, instrument and portfolio caps. Reject unbounded entries. Prevent simultaneous sells exceeding unreserved holdings.
+- Compute planned entry risk as quantity times adverse distance from worst entry to stop plus cost and gap allowance. Require an executable simulated protective rule. Sum open and pending downside from current marks without counting the same reservation twice. Compare with remaining daily capacity after positive start-of-session equity loss, including fees and marked positions. Never increase capacity using intraday gains. Gate counts, blocked symbols, session windows and flat-by policy separately.
+- A gap can exceed planned loss. Record the actual modeled fill and breach, halt further exposure and preserve the event. Never clamp losses to a configured cap. Evaluate reduce-only exits against ownership, stop state and order integrity without entry-only restrictions.
+- Serialize per portfolio. In one transaction check the policy hash, portfolio version, snapshot freshness and stop generation, append the verdict and reserve authorized capacity. Bind authorization to exact order, run, state version, expiry and unique intent ID. On dispatch recheck under lock and consume once. Invalidate changed decisions and release obsolete reservations. Persist a veto with evaluated values and limits.
+- Track proposed, vetoed or reserved, submitted, partially filled, filled, canceled, expired and rejected states. On each fill atomically update ledger, remaining protection, reservations and events. Cancel sibling exits on completion. Deduplicate by run, adapter and execution ID. Never resend unknown external submissions before reconciliation.
+- **Emergency stop** latches durably, invalidates outstanding permits, cancels pending local orders, freezes the local clock and preserves balances and open positions for inspection. No automatic liquidation or restart. Require authenticated review, reconciliation and a recorded reset. A future remote paper adapter must reconcile in-flight fills and confirm cancellations even while halted.
+
+## Execution and experiment design
+
+A close-based signal becomes eligible only after observation plus modeled latency. Use the first tradable open strictly after eligibility for bar-only orders. No eligible bar means no fill. Apply adverse half-spread, slippage and fees, enforce price bounds and cap participation using observable volume. Defer excess quantity. Model gap stops at the worse available price, flag dual touches and evaluate stop-first plus sensitivity cases. Never invent a closing print during a halt. Record unresolved exposure at end of data.
+
+Pin code revision, dependency lock, data checksums, calendar, policy, strategies, feature versions, model transcripts, seed streams, time ordering and cost assumptions. Keep operational timestamps outside the canonical event digest. Require matching digests after replay and crash recovery.
+
+## Storage and public interface
+
+Store runs, policy versions, snapshots, proposals, challenges, risk decisions, reservations, orders, fills, cash postings, checkpoints and operator actions with run-scoped keys. Append events with unique sequence, schema version, correlation and parent IDs, actor, event and receipt times, reason, payload hash and prior digest. Rebuild projections from the log. Correct errors by compensating events. Store large payloads by hash with access controls.
+
+Partition bars by source, interval and date. Compact small files and retain immutable manifests. Maintain point-in-time instrument mappings. Keep licensed inputs only for permitted periods and mark a run unreplayable if required data expires. Back up ledger and manifests together and verify restore against known digests before hosting.
+
+Proposed API surface under `/v1`
+
+| Endpoint | Contract |
+|---|---|
+| POST /runs | Validated manifest and idempotency key return a run ID. Conflicting key reuse fails. |
+| GET /runs/{id} and /runs/{id}/events | Summary and paginated or streamed history with sequence cursor |
+| GET /runs/{id}/decisions/{decision_id} | Evidence, proposals, objections, policy checks and linked fills |
+| GET /comparisons | Matched-run metrics, invalid comparison reasons and experiment costs |
+| POST /runs/{id}/stop and /runs/{id}/reset | Operator-only audited commands. Reset requires current state version and reconciliation. |
+
+No direct order, fill injection or model-controlled policy endpoint. Start with local-only access. Apply [security requirements](SECURITY.md) before remote operation.

@@ -1,0 +1,38 @@
+# MAD Trader security and safety
+
+Task 001 • Proposed controls and review gates
+
+## Current exposure
+
+The [audit](REPOSITORY_AUDIT.md) identifies mutable JSON state, manual approvals, optional paper configuration and separate portfolio and log writes. The inherited broker example contains placeholders and describes an external connector. A user-supplied reply or local digest cannot authenticate an operator. The original CLI assumes a trusted local user. No compromise was established.
+
+**Current boundary.** Offline simulation only. Do not request, store or use API credentials, install broker connectors, access live accounts or initiate real transactions. Do not run inherited setup instructions. No external model dependency is required.
+
+## Threats, required controls and verification
+
+| Threat | Proposed control | Required negative test |
+|---|---|---|
+| An agent, operator client or retry bypasses risk | Expose proposal contracts only. Restrict ledger writes to controller and simulation engine. Revalidate exact intent and state under lock. | Unanimous vote over budget, altered quantity, expired approval and concurrent last-dollar requests cannot exceed limits. |
+| Stop races with queued work | Persist a monotonic stop generation and check it at admission and dispatch. Default halted on unreadable state. | Stop between approval and dispatch, restart and replay the old permit. No new order is accepted. |
+| Corrupt, late or fabricated data | Validate provenance, sequence, timestamps, finiteness, units and schema. Quarantine suspect records. | Missing source times, future bars, NaN, stale prices and conflicting duplicates block affected entries. |
+| News text steers a model or dashboard | Treat text as untrusted data. Strip active content, escape rendering, constrain output schema and evidence IDs, deny model tools and privileged writes. | A headline asking for policy changes has no side effects. Invalid output results in abstention. |
+| Malicious archives, PDFs or dependencies | Bound download, expansion, CPU, time and memory. Sandbox parsers without network or secrets. Pin and review dependencies and scan additions in CI. | Oversized and malformed fixtures fail closed without partial imports. |
+| Duplicate fills, log loss or tampering | Unique fill IDs, atomic postings, append-only permissions, protected backups and independently stored digest checkpoints | Replay a duplicate, interrupt a commit, alter a snapshot and restore. Verify balances, detect mismatch and block resume. |
+| Unauthorized dashboard access | Loopback by default. Before hosting require TLS, authenticated operator and viewer roles, origin checks, CSRF safeguards, rate limits and audited access. | Viewer cannot reset, start or mutate runs. Cross-origin commands fail. |
+
+The model boundary follows [OWASP guidance on prompt injection](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html). Process separation is required before accepting untrusted third-party agent code. A local database owner can rewrite local history. Independent checkpoints are necessary for stronger tamper detection.
+
+## Data handling and future paper integration
+
+Minimize stored text, redact personal identifiers and exclude secrets, account details and private holdings from prompts, exports and telemetry. Track rights and retention by source. Add ignore rules and secret scanning before generating local state. Retain decision evidence, policy versions, model output and transaction links under restricted access. Never log hidden model reasoning. Store concise reasons and cited evidence.
+
+A future paper connection requires a separate scope decision, approved credential handling outside this repository, endpoint allowlisting, paper-account verification, least privilege and an isolated adapter. Reject arbitrary base URLs and live modes. Test against a fake transport first. Unknown remote state blocks further submissions until reconciled. The current task authorizes none of this connectivity.
+
+## Incident procedure
+
+1. Latch the stop, isolate affected workers and disable outbound access. If storage is unavailable, stop the process and keep restart disabled.
+2. Preserve restricted logs, run manifests and checksums. Identify affected runs, last trusted sequence and outstanding reservations. Report privately to the project owner with sanitized reproduction details.
+3. Reconcile from the last verified checkpoint. Record corrections as events, invalidate compromised results and test the failure case.
+4. Require documented operator review and explicit reset. Never resume on a timer or model recommendation.
+
+**Open decisions** include a private reporting channel, retention periods, recovery objectives and hosting identity provider.
