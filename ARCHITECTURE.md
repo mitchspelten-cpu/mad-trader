@@ -1,6 +1,26 @@
 # MAD Trader architecture proposal
 
-**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 004 implement offline contracts, input replay, synthetic market data and controlled accounting. Deployment, risk authorization and execution remain proposals.
+**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 005 implement offline replay, synthetic data, controlled accounting and deterministic authorization. Execution and deployment remain proposals.
+
+## Task 005 | Independent authorization
+
+The operator supplies a simulation clock and a trusted offline provider. A proposal is data only. It has no policy, evidence override, administrator flag or executable callback. The [controller](mad_trader/risk/controller.py) takes an experiment identity at construction. Explicit registration validates the four books and persists four operator-selected policies once. Subsequent requests reconstruct those policies from the registered configuration. Use a new reviewed experiment for changes.
+
+### Single transaction boundary
+
+The ledger opens a SQLite immediate transaction before reading either journal. The risk journal records ordered, hash-linked JSON events. The run row pins the last sequence, hash, configuration, halt flag and generation. Reconstruction verifies both and derives outstanding permits from authorization and terminal records. A mismatched run, chain or head cannot grant authority.
+
+1. Record the typed proposal. Reconstruct the verified portfolio and sweep its old authorization against the injected clock. Gather point-in-time evidence and evaluate independent checks. Record accounting sequence, state hash, market sources, selected revisions, policy limits, evaluated values and reasons.
+2. A veto or an evidence block grants no new hold or permit. Approval commits a ledger reservation and the corresponding authorization in the same transaction. The authorization records both the evaluated state and the exact post-reservation sequence and state hash. A portfolio admits one outstanding permit because any second reservation would change that state. Other portfolios remain independent.
+3. Only the test harness can request dry consumption through the supported interface. The supplied identifier must resolve to an active journal entry with the identical proposal. Recheck state, generation, expiry, policy and current market fingerprint under lock. A mismatch in caller intent rejects the request. A stale binding invalidates the permit and releases its hold. A successful dry consumption also releases the hold and produces no order or fill.
+4. The operator can cancel or call `sweep(clock)` for all portfolios. Expiration uses an exclusive deadline. The clock moves only through explicit operator calls. A stored hold can remain until a tick or relevant operation, but an expired permit cannot be consumed.
+5. The master halt shares the writer lock. It invalidates permits, releases all remaining local holds across the four books and commits a generation-one receipt. No new grants follow that receipt. Halting again returns the original receipt. No reset path exists.
+
+The [implementation report](TASK_005_REPORT.md) defines session accounting, thresholds, conservative assumptions and exact test cases. The original Task 002 replay latch remains independent of this run-scoped transaction boundary.
+
+### Income evidence
+
+The accounting fixture adds a separate synthetic payment schedule to the immutable announcement. A declaration requires effective time, payment time and rate. The writer validates scheduled postings against announcements visible at the posting instant. Valuation verifies the reverse direction as well, including missing entitlements, unmatched receipts and cash-only coverage. The legacy unscheduled late-report import exists solely for historical accounting replay. It cannot provide validated income for a risk decision.
 
 ## Task 004 | Accounting and price eligibility
 
@@ -28,7 +48,7 @@ The [valuation layer](mad_trader/accounting/valuation.py) checks raw marks, effe
 
 ### Future authorization boundary
 
-Only trusted fixtures have a writer today. Before any future simulated dispatch, isolate the writer from strategies and bind a one-use authorization to experiment, portfolio, instrument, side, quantity, fee allowance, reservation, policy hash, state sequence, data snapshot, expiry and stop generation. Recheck the independent veto, data quality and persistent stop inside the transaction that consumes authority. Reconcile partial and duplicate fill identifiers against the authorized order. Reject unknown or stale state. Corrections need separate operator authority and recorded evidence. No public posting or order endpoint exists.
+Task 005 verifies these bindings only in a dry harness. Before future simulated dispatch, isolate the writer from strategies and design a durable handoff that preserves the reservation through execution. Reconcile partial and duplicate fill identifiers against the authorized order. Corrections need separate operator authority and recorded evidence. No public posting or order endpoint exists.
 
 ## Task 003 market data boundary
 

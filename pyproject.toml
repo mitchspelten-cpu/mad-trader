@@ -7,7 +7,7 @@ dependencies = []
 license = {file = "LICENSE"}
 
 [tool.setuptools]
-packages = ["mad_trader", "mad_trader.market", "mad_trader.accounting"]
+packages = ["mad_trader", "mad_trader.market", "mad_trader.accounting", "mad_trader.risk"]
 
 [tool.setuptools.package-data]
 mad_trader = ["data/*.jsonl", "data/portfolio/*.jsonl"]

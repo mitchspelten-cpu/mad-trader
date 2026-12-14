@@ -1,5 +1,13 @@
 # MAD Trader security and safety
 
+## Task 005 offline trust boundary
+
+Only the trusted local coordinator owns the database, provider, run registration and clock. Treat proposal contents as untrusted. Do not expose the accounting writer, synthetic harness, policy initialization or database connection to strategies. The supported fixture writer refuses postings after registration. Neither Python private methods nor deterministic permit identifiers defend against arbitrary code running with the same filesystem access. Hashes detect inconsistent records but do not authenticate a maliciously rewritten database.
+
+Before introducing untrusted execution, isolate the controller and writer at the process and operating-system level. Provide authenticated, portfolio-scoped commands and independent audit checkpoints. No agent or operator override, stop reset or remote API exists in this task.
+
+A locked, missing or inconsistent safety store cannot authorize or consume. If the stop transaction fails, treat the stop as unconfirmed, suspend the caller, isolate workers and retry after storage recovery. Verify a committed receipt before asserting a durable halt. An already committed consumption may precede a stop in the serialization order. The harness creates no execution side effects.
+
 Task 001 • Proposed controls and review gates
 
 ## Current exposure

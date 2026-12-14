@@ -72,6 +72,16 @@ class CorporateAction(Contract):
             require(self.value < 1, "expected shares ratio below one")
 
 
+@dataclass(frozen=True)
+class ScheduledDividend(CorporateAction):
+    payable_at: datetime
+
+    def __post_init__(self):
+        super().__post_init__()
+        require(self.kind is ActionType.DIVIDEND and self.payable_at >= self.effective_at,
+                "invalid dividend schedule")
+
+
 class Quality(Enum):
     VALID = "valid"
     UNSEALED = "unsealed"
@@ -168,6 +178,7 @@ class DecisionMark:
 
 
 class MarketDataProvider(Protocol):
+    def announcements(self, instrument_id: str, as_of: datetime) -> tuple[CorporateAction, ...]: ...
     @property
     def sealed_through(self) -> datetime: ...
     def coverage(self, as_of: datetime) -> Coverage: ...

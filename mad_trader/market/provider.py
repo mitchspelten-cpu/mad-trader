@@ -56,14 +56,17 @@ class SyntheticProvider:
         return tuple(sorted(rows, key=lambda r: (r.origin.available_at, r.bar.start,
                                                  r.origin.revision, r.origin.record_id)))
 
-    def _actions(self, instrument_id: str, as_of: datetime) -> tuple[CorporateAction, ...]:
+    def announcements(self, instrument_id: str, as_of: datetime) -> tuple[CorporateAction, ...]:
+        utc(as_of)
         groups = defaultdict(list)
         for action in self.data.actions:
             if action.instrument_id == instrument_id and action.origin.available_at <= as_of:
                 groups[action.action_id].append(action)
-        selected = [_latest(rows) for rows in groups.values()]
-        return tuple(sorted((a for a in selected if a.effective_at <= as_of),
+        return tuple(sorted((_latest(rows) for rows in groups.values()),
                             key=lambda a: (a.effective_at, a.action_id)))
+
+    def _actions(self, instrument_id: str, as_of: datetime) -> tuple[CorporateAction, ...]:
+        return tuple(a for a in self.announcements(instrument_id, as_of) if a.effective_at <= as_of)
 
     def _check(self, row, as_of):
         bar = row.bar

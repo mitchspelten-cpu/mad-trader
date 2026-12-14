@@ -1,6 +1,6 @@
 # MAD Trader development roadmap
 
-**Review gate.** Task 003 was reviewed. Task 004 authorizes offline accounting and market-data hardening only. Further implementation requires separate approval.
+**Review gate.** Task 004 was reviewed. Task 005 authorizes only offline risk control, accounting hardening and dry authorization consumption. Further implementation requires separate approval.
 
 ## Planning assumptions
 
@@ -35,7 +35,11 @@ The [implementation report](TASK_003_REPORT.md) covers synthetic releases, effec
 
 ## Task 004 | Offline portfolio accounting
 
-The [accounting report](TASK_004_REPORT.md) covers the journal, reservations, fixture fills, FIFO, split and dividend accounting, data eligibility and point-in-time valuation. These accounting operations are for trusted synthetic tests. The independent risk controller and simulated execution remain unimplemented.
+The [accounting report](TASK_004_REPORT.md) covers the journal, reservations, fixture fills, FIFO, split and dividend accounting, data eligibility and point-in-time valuation. These operations are for trusted synthetic tests.
+
+## Task 005 | Independent risk control
+
+The [risk report](TASK_005_REPORT.md) covers the independent veto, durable decisions, single-use permits, atomic reservations, master halt and dividend evidence. Review conservative open-risk assumptions and the handoff contract before any future simulated execution. No engine for submitting or filling orders has been implemented.
 
 ## Decisions before expansion
 

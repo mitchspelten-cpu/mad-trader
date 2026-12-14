@@ -46,6 +46,7 @@ class Repo(unittest.TestCase):
             "DESIGN_SYSTEM.md", "UI_SPEC.md",
             "TASK_003_REPORT.md",
             "TASK_004_REPORT.md",
+            "TASK_005_REPORT.md",
             ".gitignore", "mad_trader", "pyproject.toml",
         ]
         self.assertEqual(root, sorted([".claude-plugin", "LICENSE", "README.md", "tests"]

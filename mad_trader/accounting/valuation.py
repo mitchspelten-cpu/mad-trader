@@ -5,14 +5,16 @@ from datetime import datetime
 from fractions import Fraction
 
 from ..domain import Currency, Portfolio, require
-from ..market.contracts import ActionType, DecisionMark, MarketDataProvider, Quality
+from ..market.contracts import (ActionType, Coverage, DecisionMark, MarketDataProvider,
+                                Quality, ScheduledDividend)
 from .journal import Ledger
-from .model import Scope, State
+from .model import ScheduledIncome, Scope, State
 
 
 @dataclass(frozen=True)
 class Valuation:
     at: datetime
+    coverage: Coverage
     state: State
     marks: dict[str, DecisionMark]
     problems: dict[str, str]
@@ -46,6 +48,7 @@ class Valuation:
 
 def _income_problem(state, symbol, mark, at):
     """A closed position may still carry an unpaid dividend."""
+    matched = set()
     for action in mark.actions:
         if action.kind is not ActionType.DIVIDEND:
             continue
@@ -54,10 +57,21 @@ def _income_problem(state, symbol, mark, at):
         dividend = state.dividends.get(action.action_id)
         if not eligible and not dividend:
             continue
-        if (not dividend or dividend.instrument != symbol or dividend.eligible != eligible
+        if (not isinstance(dividend, ScheduledIncome) or not isinstance(action, ScheduledDividend)
+                or action.action_id in matched or action.currency is not Currency.USD
+                or action.instrument_id != symbol or action.origin.available_at > at
+                or dividend.announced < action.origin.available_at
+                or dividend.payable != action.payable_at
+                or dividend.paid != (dividend.paid_at is not None)
+                or (dividend.paid and not dividend.payable <= dividend.paid_at <= at)
+                or dividend.instrument != symbol or dividend.eligible != eligible
                 or dividend.rate != Fraction(action.value)
                 or dividend.effective != action.effective_at):
             return "dividend_reconciliation"
+        matched.add(action.action_id)
+    if any(d.instrument == symbol and d.effective <= at and key not in matched
+           for key, d in state.dividends.items()):
+        return "dividend_reconciliation"
     if any(d.instrument == symbol and d.effective <= at and d.eligible is None
            for d in state.dividends.values()):
         return "pending_entitlement"
@@ -82,11 +96,21 @@ def _basis_problem(state, symbol, mark):
 def value(ledger: Ledger, scope: Scope, provider: MarketDataProvider,
           at: datetime, *, through: int | None = None, interval: int = 300) -> Valuation:
     state = ledger.reconstruct(scope, at, through)
+    return mark_state(state, provider, at, interval)
+
+
+def mark_state(state: State, provider: MarketDataProvider, at: datetime,
+               interval: int = 300) -> Valuation:
+    """Value a verified projection, including one held under a writer lock."""
+    coverage = provider.coverage(at)
     marks, problems = {}, {}
+    if coverage.beyond_seal or coverage.cutoff != at:
+        problems["coverage"] = "unsealed"
     total = Fraction()
     for symbol, asset in sorted(state.instruments.items()):
         quantity = state.quantity(symbol)
-        if not quantity and not state.ownership.get(symbol):
+        if (not quantity and not state.ownership.get(symbol)
+                and not any(d.instrument == symbol for d in state.dividends.values())):
             continue
         mark = marks[symbol] = provider.mark(symbol, at, interval)
         if mark.coverage.beyond_seal or mark.coverage.cutoff != at:
@@ -108,7 +132,7 @@ def value(ledger: Ledger, scope: Scope, provider: MarketDataProvider,
                 problems[symbol] = problem
             else:
                 total += quantity * Fraction(raw.bar.close.amount)
-    result = Valuation(at, state, marks, problems, None if problems else total)
+    result = Valuation(at, coverage, state, marks, problems, None if problems else total)
     if result.net is not None:
         require(result.net == state.realized + result.unrealized + state.income(True)
                 + state.receivable, "P&L mismatch")

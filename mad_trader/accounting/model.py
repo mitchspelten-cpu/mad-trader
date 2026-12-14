@@ -70,6 +70,7 @@ _FIELDS = {
     "split": "instrument action effective ratio",
     "reconcile_split": "instrument action effective ratio reason",
     "announce": "instrument action effective rate",
+    "declare": "instrument action effective payable rate",
     "entitle": "action",
     "pay": "action",
     "correct_dividend": "action rate reason",
@@ -133,6 +134,13 @@ class Dividend:
     rate: Fraction
     eligible: Fraction | None = None
     paid: bool = False
+
+
+@dataclass(kw_only=True)
+class ScheduledIncome(Dividend):
+    announced: datetime
+    payable: datetime
+    paid_at: datetime | None = None
 
 
 @dataclass

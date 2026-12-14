@@ -5,9 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ..domain import Portfolio
-from ..market.provider import SyntheticProvider
-from ..market.repository import DatasetRepository
 from ..replay import timestamp
+from .evidence import market
 from .journal import Ledger
 from .model import Event, Scope, display, encode, sha
 from .valuation import combined, maximum_drawdown, value
@@ -17,11 +16,6 @@ CHECKPOINTS = tuple(map(timestamp, (
     "2026-03-06T14:35:01Z", "2026-03-09T13:35:01Z",
     "2026-03-10T13:35:01Z", "2026-03-10T13:36:00Z",
 )))
-
-
-def market():
-    directory = Path(__file__).parent.parent / "data" / "portfolio"
-    return SyntheticProvider(DatasetRepository(directory).load(1))
 
 
 def scenario(etf_shares: str) -> list[Event]:
@@ -46,8 +40,8 @@ def scenario(etf_shares: str) -> list[Event]:
         record("sale", "06T14:33:01", "sell", instrument="S1", reservation="shares",
                fill="f4", quantity="0.50", price="14", fee="0.03"),
         record("unused3", "06T14:33:02", "release", reservation="shares"),
-        record("notice", "06T14:34:00", "announce", instrument="S1", action="A2",
-               effective="2026-03-10T13:30:00Z", rate="0.20"),
+        record("notice", "06T14:34:00", "declare", instrument="S1", action="A2",
+               effective="2026-03-10T13:30:00Z", payable="2026-03-10T13:36:00Z", rate="0.20"),
         record("split", "09T13:30:00", "split", instrument="S1", action="A1",
                effective="2026-03-09T13:30:00Z", ratio="2"),
         record("earned", "10T13:30:00", "entitle", action="A2"),
@@ -90,8 +84,8 @@ def _summary(ledger, scope, provider, shares):
 
 def demonstrate():
     with TemporaryDirectory() as folder:
-        ledger = Ledger(Path(folder) / "synthetic.sqlite")
         provider = market()
+        ledger = Ledger(Path(folder) / "synthetic.sqlite", evidence=provider)
         instruments = {l.instrument_id: l.instrument for l in provider.discover(OPEN, OPEN)}
         ledger.initialize("synthetic", OPEN, instruments)
         results = [_summary(ledger, Scope("synthetic", p), provider, q)

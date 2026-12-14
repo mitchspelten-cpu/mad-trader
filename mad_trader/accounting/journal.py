@@ -5,11 +5,14 @@ import sqlite3
 from contextlib import closing, contextmanager
 from dataclasses import asdict
 from datetime import datetime
+from fractions import Fraction
 from pathlib import Path
 
 from ..domain import Instrument, Portfolio, require, utc
+from ..market.contracts import MarketDataProvider, ScheduledDividend
 from ..replay import timestamp
-from .model import Event, Scope, State, encode, sha
+from .evidence import market
+from .model import Event, Scope, State, ScheduledIncome, encode, sha
 from .postings import apply
 
 
@@ -55,7 +58,8 @@ def _reduce(state, scope, event):
 class Ledger:
     """Trusted fixture writer. A returned State is detached from durable storage."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, evidence: MarketDataProvider | None = None):
+        self._evidence = evidence
         self.path = path.resolve()
         with closing(sqlite3.connect(self.path)) as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -132,6 +136,15 @@ class Ledger:
     def post(self, scope: Scope, *batch: Event) -> State:
         require(bool(batch), "empty batch")
         with self._transaction(True) as db:
+            # Fixture imports end permanently when an experiment enters risk control.
+            tables = db.execute("SELECT name FROM sqlite_master WHERE type='table' "
+                                "AND name IN ('risk_log','risk_runs')").fetchall()
+            if tables:
+                require(len(tables) == 2, "incomplete risk schema")
+                require(not db.execute("SELECT run FROM risk_log WHERE run=? UNION ALL "
+                                       "SELECT run FROM risk_runs WHERE run=? LIMIT 1",
+                                       (scope.experiment, scope.experiment)).fetchone(),
+                        "controlled experiment")
             state, events = self._verified(db, scope)
             keys = {e.key: e for e in events}
             ids = {e.event_id for e in events}
@@ -142,11 +155,31 @@ class Ledger:
                     continue
                 require(event.event_id not in ids, "duplicate event id")
                 require(event.at >= events[-1].at, "backdated posting")
+                if event.kind == "announce":
+                    require(self._evidence is None and timestamp(event.payload["effective"]) < event.at,
+                            "new dividend notices require an explicit payment schedule")
                 state = self._append(db, scope, state, event)
+                if event.kind in ("declare", "entitle", "pay", "correct_dividend"):
+                    income = state.dividends[event.payload["action"]]
+                    if self._evidence is not None or isinstance(income, ScheduledIncome):
+                        self._check_income(state, event)
                 events.append(event)
                 keys[event.key] = event
                 ids.add(event.event_id)
             return state
+
+    def _check_income(self, state, event):
+        action = event.payload["action"]
+        income = state.dividends[action]
+        source = self._evidence if self._evidence is not None else market()
+        matching = [a for a in source.announcements(income.instrument, event.at)
+                    if a.action_id == action and isinstance(a, ScheduledDividend)]
+        require(not source.coverage(event.at).beyond_seal and len(matching) == 1
+                and isinstance(income, ScheduledIncome), "unsupported dividend evidence")
+        notice = matching[0]
+        require((income.instrument, income.effective, income.payable, income.rate) ==
+                (notice.instrument_id, notice.effective_at, notice.payable_at, Fraction(notice.value)),
+                "dividend evidence mismatch")
 
     def history(self, scope: Scope) -> tuple[Event, ...]:
         with self._transaction() as db:

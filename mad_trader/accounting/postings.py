@@ -4,7 +4,7 @@ from fractions import Fraction
 
 from ..domain import require
 from ..replay import timestamp
-from .model import Dividend, Event, Hold, Lot, State, number
+from .model import Dividend, Event, Hold, Lot, ScheduledIncome, State, number
 
 
 def _reserve(state, event):
@@ -97,11 +97,19 @@ def _split(state, event):
 def _dividend(state, event):
     p = event.payload
     action = p["action"]
-    if event.kind == "announce":
+    if event.kind in ("announce", "declare"):
         require(action not in state.dividends and action not in state.splits, "duplicate action")
         rate = number(p["rate"])
         require(rate > 0, "invalid dividend")
-        state.dividends[action] = Dividend(p["instrument"], timestamp(p["effective"]), rate)
+        effective = timestamp(p["effective"])
+        if event.kind == "declare":
+            payable = timestamp(p["payable"])
+            require(payable >= effective, "payment before entitlement")
+            state.dividends[action] = ScheduledIncome(
+                p["instrument"], effective, rate, announced=event.at, payable=payable)
+        else:
+            # Legacy fixture rows carry no authoritative schedule. Never value them.
+            state.dividends[action] = Dividend(p["instrument"], effective, rate)
         return
     require(action in state.dividends, "unknown dividend")
     dividend = state.dividends[action]
@@ -112,6 +120,9 @@ def _dividend(state, event):
                                   if at < dividend.effective), Fraction())
     elif event.kind == "pay":
         require(dividend.eligible is not None and not dividend.paid, "invalid dividend payment")
+        if isinstance(dividend, ScheduledIncome):
+            require(event.at >= dividend.payable, "premature dividend payment")
+            dividend.paid_at = event.at
         state.cash += dividend.eligible * dividend.rate
         dividend.paid = True
     else:
