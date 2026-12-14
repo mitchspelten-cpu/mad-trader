@@ -1,0 +1,4 @@
+{"version":1,"symbol":"SYN","asset":"stock","currency":"USD","leveraged":false,"start":"2026-01-05T14:35:00Z","interval_seconds":300,"available_at":"2026-01-05T14:40:02Z","open":"10","high":"11","low":"9","close":"10.25","volume":"125.0125"}
+{"version":1,"symbol":"SYN","asset":"stock","currency":"USD","leveraged":false,"start":"2026-01-05T14:30:00Z","interval_seconds":300,"available_at":"2026-01-05T14:35:01Z","open":"10","high":"11","low":"9","close":"10.125","volume":"125.0125"}
+{"version":1,"symbol":"FUND","asset":"etf","currency":"USD","leveraged":false,"start":"2026-01-05T14:35:00Z","interval_seconds":300,"available_at":"2026-01-05T14:40:01Z","open":"20","high":"21","low":"19","close":"20.50","volume":"125.0125"}
+{"version":1,"symbol":"FUND","asset":"etf","currency":"USD","leveraged":false,"start":"2026-01-05T14:30:00Z","interval_seconds":300,"available_at":"2026-01-05T14:35:01Z","open":"20","high":"21","low":"19","close":"20.25","volume":"125.0125"}

@@ -1,6 +1,6 @@
 # Mitch' Automatic Day Trader (MAD Trader)
 
-Task 001 • Proposed product specification • Awaiting review
+Task 002 • Offline foundation approved • Later workflows remain proposals
 
 ## Purpose and scope
 
@@ -8,7 +8,13 @@ Give a researcher a reproducible answer to a practical question. Under identical
 
 **Verified starting point.** The [repository audit](REPOSITORY_AUDIT.md) describes eleven command-line skills. The capabilities below are requirements for a future standalone platform.
 
-**Planning assumptions.** Begin with one local operator, USD cash, whole shares, long-only US-listed common stocks and nonleveraged ETFs, regular sessions and five-minute historical bars. Use synthetic or permitted snapshots. Exclude live trading, leverage, shorting, options, real account access and automatic deployment of learned changes. Alpaca paper is the first proposed external simulator after separate review.
+## Task 002 owner decisions
+
+- Each experiment initializes four independent portfolios named Conservative, Balanced, Aggressive and Consensus. Apply the same configurable starting capital to each. USD 100 per portfolio is the synthetic default.
+- Use exact fractional quantities and explicit USD amounts. Introducing EUR will require a new supported currency and explicit conversion rules. Never combine currencies implicitly.
+- Use configurable bar intervals, initially five minutes. Limit instruments to long-only stocks and nonleveraged ETFs. No shorting, leverage or derivatives.
+- An independent emergency stop persists across restarts and fails closed. No automatic liquidation or restart.
+- Use synthetic inputs only. No paid services, API calls, live accounts, execution or automated strategy changes. Alpaca paper requires a separate future decision.
 
 ## Required workflows and acceptance criteria
 
@@ -33,8 +39,8 @@ Repeat with debate disabled and with deterministic features alone. Retain the mo
 ## Unresolved questions for review
 
 - Which symbols, time period, benchmark and licensed dataset should define the first comparison?
-- What simulated capital, per-trade risk, daily drawdown, maximum concentration and data-age limits should each approved profile use?
-- Should a stop freeze simulation time immediately or allow a separate supervised liquidation scenario? The [design](ARCHITECTURE.md) proposes a freeze.
+- What per-trade risk, daily drawdown, maximum concentration and data-age limits should each approved profile use?
+- What reconciliation and approval evidence should a future manual reset require?
 - What monthly spending cap, storage retention, hosting region and dashboard access model are acceptable?
 
 The inherited example amounts are test inputs only. No risk profile or external subscription has been approved.

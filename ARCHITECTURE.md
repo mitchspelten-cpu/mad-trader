@@ -1,6 +1,22 @@
 # MAD Trader architecture proposal
 
-**Status** • Design for review. The [current implementation](REPOSITORY_AUDIT.md) is a collection of scripts.
+**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Task 002 implements the offline contracts and input replay below. The remaining deployment and service design is proposed.
+
+## Implemented offline boundary
+
+The `mad_trader` package depends only on Python 3.12. Frozen dataclasses validate concrete domain types and version 1. No legacy modules, framework, vendor SDK or account are imported. A future API adapter can validate transport schemas with Pydantic and translate to these values. No API server is required for replay.
+
+- **domain.py** defines immutable USD money and prices, positive fractional shares, stocks, nonleveraged ETFs, bars, experiment settings and four independent initial portfolio balances. The default experiment allocates USD 100 to each. Proposal, decision, authorization, order and fill records link to their predecessors. These records enforce structural constraints only. They cannot grant authority or move funds.
+- **replay.py** parses only the synthetic input schema. The caller injects a UTC simulation clock and a manifest with the expected visible input hash. The clock moves forward or stays equal on a tie. Replay produces market events only.
+- **stop.py** provides an independent one-way SQLite latch per run. A fresh handle is disarmed. Explicit start requires a new file. A separate local handle can persist a halt. A missing, locked or invalid database blocks progress. A guarded replay checks before every clock advance. A halt terminates that stream without liquidation or reset. This is a cooperative event boundary, not an atomic order gate. The stateless CLI is an input inspection tool with no running portfolio or execution path.
+
+### Version 1 reproducibility rules
+
+1. Use the reviewed source revision, Python patch version, synthetic fixture, interval, UTC window, experiment ID, capital and input hash to describe a run. There is no randomness. The event digest covers released data only. Keep the manifest alongside the digest to distinguish different experiments with identical events.
+2. Parse strict JSON Lines with explicit fields and UTC times ending in Z. Bar start is inclusive. End is start plus the configured integer seconds (1 through 86,400). Availability may equal or follow completion. Reject missing fields, duplicate keys, invalid OHLC, nonpositive prices and negative volume. Validate source rows before filtering. The fixture labels are trusted synthetic classifications.
+3. Keep only records available at or before the inclusive cutoff. Order by availability, then start, then ASCII symbol. Require one instrument definition per symbol and one bar per symbol/start. Reject visible pre-start bars, conflicting intervals and input digest mismatches before emission. Number events from one. Valid future records cannot affect a visible prefix. Malformed input fails the entire import, including malformed future rows.
+4. Encode nested records as compact UTF-8 JSON with sorted keys, exact enum values, UTC timestamps with six fractional digits and Z, and plain decimal strings with redundant trailing fractional zeros removed. Normalize signed zero to "0". Append exactly one LF to each record. SHA-256 covers concatenated canonical visible bars for the input hash and concatenated canonical market events for the event hash. Exclude CLI summary lines and wall-clock time.
+5. Accept at most 16 integer digits. USD balances have at most two fractional digits. Prices, quantities and volumes have at most eight. Reject excess scale, floats and nonfinite numbers without rounding. No monetary multiplication, fee calculation or conversion occurs. Future postings require an approved rounding policy before execution is introduced.
 
 ## Deployment and technology
 

@@ -1,0 +1,13 @@
+[project]
+name = "mad-trader"
+version = "0.1.0"
+description = "Deterministic offline market event replay"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+license = {file = "LICENSE"}
+
+[tool.setuptools]
+packages = ["mad_trader"]
+
+[tool.setuptools.package-data]
+mad_trader = ["data/*.jsonl"]

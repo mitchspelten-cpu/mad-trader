@@ -1,6 +1,6 @@
 # MAD Trader development roadmap
 
-**Review gate.** Task 001 ends with these documents. Implementation requires explicit approval. The sequence below is a recommendation.
+**Review gate.** Task 001 was reviewed. Only the Task 002 offline foundation was approved for implementation. Later phases require separate approval.
 
 ## Planning assumptions
 
@@ -20,11 +20,11 @@ One experienced full-time engineer, a single operator, permitted historical inpu
 
 **Complexity estimate.** A first trustworthy local vertical slice through phase 3 takes 6-10 person-weeks. Phases 1-7 total 14-24. Including optional paper integration gives **16-28 person-weeks**. Highest uncertainty lies in historical data quality, fill fidelity, concurrent accounting and remote recovery. Re-estimate after phase 3. Backtest performance is never a substitute for passing safety tests.
 
-## Proposed Task 002 | Offline contracts and regression baseline
+## Task 002 | Offline contracts and regression baseline
 
-**Prerequisite** • Explicit review and approval of Task 001 and the intended change scope.
+See the [implementation report](TASK_002_REPORT.md). The approved scope uses the standard library with no third-party dependencies to lock. The test command runs locally. Hosted CI remains deferred.
 
-1. Preserve original skill folders and attribution. Update the exact-root assertion to test required legacy assets while permitting documented additions. Keep safety assertions. Establish an offline CI command, package metadata, dependency lock and ignore rules.
+1. Preserve original skill folders and attribution. Update the exact-root assertion to test required legacy assets while permitting documented additions. Keep safety assertions. Establish an offline test command, package metadata and ignore rules.
 2. Define versioned instrument, bar, clock, run manifest, proposal, risk decision, authorization and fill contracts. Separate module dependencies and document event ordering, rounding and idempotency.
 3. Create a minimal synthetic stock and ETF fixture, an injected clock and a deterministic replay test that emits ordered input events only. No broker, web UI, external model or order placement.
 4. Demonstrate identical input digests twice, rejection of invalid amounts and future records, no outbound calls and preservation of the upstream regression suite. Submit evidence and remaining design questions for review.
