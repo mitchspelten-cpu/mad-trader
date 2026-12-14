@@ -2,9 +2,11 @@
 
 ## Current authorization
 
-Task 002 and its design documentation were approved at `0dcc3760147eb134d670c2709d0fd8e2344dc13c`. Task 003 authorizes the offline point-in-time market data engine, bounded calendar, synthetic fixtures, quality checks, corporate-action views, local demonstration, tests, documentation and local commit on `task-003-market-data-engine`. Do not push, merge or start Task 004 without approval.
+Task 003 was reviewed at `ee59d387a5bc32009dc1e6a6be099d6b57832bdf`. Task 004 authorizes offline market-data hardening, deterministic SQLite portfolio accounting, synthetic postings, valuation, reconciliation, local demonstrations, tests, documentation and a local commit on `task-004-portfolio-ledger`. Do not push, merge or start Task 005 without approval.
 
-Keep all providers offline. Preserve raw records and sealed dataset releases. Filter by availability before selecting revisions, membership or adjustments. Never interpolate gaps or assume unknown sessions are open. Do not implement trading, broker connections, external data, AI agents, optimization, a ledger or a frontend.
+Keep all providers offline. Preserve raw records and sealed dataset releases. Filter by availability before selecting revisions, membership or adjustments. Never interpolate gaps or assume unknown sessions are open. Do not implement order execution, a full authorization engine, broker connections, external feeds, AI agents, optimization or a frontend.
+
+Only the controlled fixture harness may submit accounting events. Scope state by experiment and portfolio, append corrections, keep exact FIFO basis and residuals, and fail closed on missing or inconsistent evidence. Never pass a ledger writer to a strategy or model.
 
 Keep the inherited scripts, examples and tests intact except for the approved root allowlist in tests/test_repo.py. Preserve [LICENSE](LICENSE) and original attribution to Jake Schincariol, [day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill). Include the MIT notice with copies or substantial portions.
 
@@ -20,6 +22,6 @@ Before editing, compare `pwd -P`, `realpath ~/Projects/mad-trader` and `git rev-
 
 ## Verification and reading order
 
-Use Python 3.12 from an external virtual environment with system timezone data for America/New_York. From the repository root run `python -B -m unittest discover -s tests`, `python -B -m mad_trader` and `python -B -m mad_trader market-data`. See [Task 002 setup](TASK_002_REPORT.md) and [Task 003 results](TASK_003_REPORT.md). Keep the root allowlist explicit.
+Use Python 3.12 from an external virtual environment with system timezone data for America/New_York. From the repository root run `python -B -m unittest discover -s tests`, `python -B -m mad_trader`, `python -B -m mad_trader market-data` and `python -B -m mad_trader portfolio`. See [Task 002 setup](TASK_002_REPORT.md), [Task 003 results](TASK_003_REPORT.md) and [Task 004 accounting](TASK_004_REPORT.md). Keep the root allowlist explicit.
 
 Start with [the audit](REPOSITORY_AUDIT.md) and [product scope](PROJECT_SPEC.md). Follow [architecture](ARCHITECTURE.md), [security](SECURITY.md), [roadmap](ROADMAP.md) and [cost assumptions](COST_ESTIMATE.md). Treat future systems as proposals.

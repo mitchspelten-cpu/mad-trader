@@ -1,6 +1,34 @@
 # MAD Trader architecture proposal
 
-**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 and 003 implement the offline contracts, input replay and synthetic market data layer. The remaining deployment and service design is proposed.
+**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 004 implement offline contracts, input replay, synthetic market data and controlled accounting. Deployment, risk authorization and execution remain proposals.
+
+## Task 004 | Accounting and price eligibility
+
+### Market data boundary
+
+The repository retains an identifiable rejected slot's instrument ID, interval, start, revision and receipt time. The provider filters by availability first, then suppresses candidates at or below an invalid revision for that slot. A higher valid revision can restore it. Unidentifiable malformed payloads remain visible in arrival diagnostics.
+
+Use `Snapshot.complete` to check a historical window for unfinished time, gaps, unknown sessions and unsupported membership. Use `provider.mark(id, at)` for a new decision. This reads the latest completed slot in the exchange session, checks actual age against the decision instant, and never carries an old price across a missing latest slot. A valid recent mark may coexist with earlier gaps. A previously complete window may be stale now.
+
+`sealed_through` exposes the full loaded horizon. `coverage(at)` identifies the first release sealing that instant, source, body checksum and inclusive seal. Beyond the final seal the result is provisional and decision marks are unavailable. These additions leave canonical v1 snapshot bytes unchanged.
+
+### Journal and reconstruction
+
+[Ledger](mad_trader/accounting/journal.py) uses standard-library SQLite. Initialization atomically opens four independent streams. The compound key is experiment, portfolio and sequence. Unique event ID and idempotency key constraints apply inside each stream. UTC posting times never decrease. Sequence resolves ties. Version 1 events contain the posting time, operation, USD currency and a closed payload schema. Requests use decimal strings. Exact retries are no-ops, while conflicting IDs, keys and reused fill references fail.
+
+Each write takes a SQLite immediate transaction before checking state. The reducer reconstructs the stream in sequence, validates hashes and balances, and compares the stored projection byte for byte. It applies the whole new batch, appends journal rows and updates the derived head within the same transaction. An exception rolls back every row in the batch. Update and delete triggers protect journal rows. Head rows are rebuildable projections. No automatic repair occurs on mismatch.
+
+The event digest chains scope, sequence, previous digest and canonical event text under SHA-256. The state digest covers the sorted projection including sequence, stream identity and chain head. Exact fractions are reduced strings. For historical reconstruction pin both UTC cutoff and sequence, especially for same-time entries. Preserve market releases, rule versions, freshness tolerance and interval alongside the valuation. A returned state is detached. Changing it cannot write to SQLite.
+
+### Posting and valuation rules
+
+The [reducer](mad_trader/accounting/postings.py) consumes cash and sell holds by instrument. A cash hold includes expected fees. A purchase creates one FIFO lot with capitalized fee. A partial sale removes exact proportional basis from the oldest lots and deducts its fee once from proceeds. Zeroed hold references stay consumed. Explicit release frees unused amounts. The [report](TASK_004_REPORT.md) details precision and correction policies.
+
+The [valuation layer](mad_trader/accounting/valuation.py) checks raw marks, effective splits, dividend status, currency and instrument identity. It retains market provenance. Missing or inconsistent marks yield an unavailable total and per-instrument reasons. With a complete valuation, cash plus receivables plus invested value equals equity. Reservations belong to cash or holdings and add no extra value. Net profit equals realized plus unrealized profit and earned income, including unpaid income exactly once. Returns use starting capital with no external flows. Gross exposure is long market value divided by nonzero equity. Maximum drawdown is the greatest fractional fall from the opening balance or any later sampled peak. An incomplete series has no drawdown result.
+
+### Future authorization boundary
+
+Only trusted fixtures have a writer today. Before any future simulated dispatch, isolate the writer from strategies and bind a one-use authorization to experiment, portfolio, instrument, side, quantity, fee allowance, reservation, policy hash, state sequence, data snapshot, expiry and stop generation. Recheck the independent veto, data quality and persistent stop inside the transaction that consumes authority. Reconcile partial and duplicate fill identifiers against the authorized order. Reject unknown or stale state. Corrections need separate operator authority and recorded evidence. No public posting or order endpoint exists.
 
 ## Task 003 market data boundary
 

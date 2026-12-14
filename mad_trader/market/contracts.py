@@ -74,6 +74,7 @@ class CorporateAction(Contract):
 
 class Quality(Enum):
     VALID = "valid"
+    UNSEALED = "unsealed"
     MISSING = "missing"
     DUPLICATE = "duplicate"
     CONFLICT = "conflict"
@@ -139,8 +140,38 @@ class Snapshot(Contract):
     issues: tuple
     actions: tuple
 
+    @property
+    def complete(self) -> bool:
+        return self.end <= self.as_of and not any(
+            i.state in (Quality.MISSING, Quality.UNKNOWN, Quality.UNSUPPORTED) for i in self.issues)
+
+
+@dataclass(frozen=True)
+class Coverage:
+    source: str
+    release: int
+    sealed_through: datetime
+    cutoff: datetime
+    checksum: str
+
+    @property
+    def beyond_seal(self) -> bool:
+        return self.cutoff > self.sealed_through
+
+
+@dataclass(frozen=True)
+class DecisionMark:
+    coverage: Coverage
+    quality: Quality
+    raw: Observation | None
+    actions: tuple[CorporateAction, ...]
+
 
 class MarketDataProvider(Protocol):
+    @property
+    def sealed_through(self) -> datetime: ...
+    def coverage(self, as_of: datetime) -> Coverage: ...
+    def mark(self, instrument_id: str, as_of: datetime, interval: int = 300) -> DecisionMark: ...
     @property
     def capabilities(self) -> frozenset[str]: ...
     def discover(self, effective: datetime, as_of: datetime) -> tuple[Listing, ...]: ...

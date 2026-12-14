@@ -28,12 +28,21 @@ class Manifest(Contract):
 
 
 @dataclass(frozen=True)
+class RejectedSlot:
+    instrument_id: str
+    start: datetime
+    interval: int
+    origin: Origin
+
+
+@dataclass(frozen=True)
 class Dataset:
     manifests: tuple[Manifest, ...]
     listings: tuple[Listing, ...]
     observations: tuple[Observation, ...]
     actions: tuple[CorporateAction, ...]
     rejected: tuple[Issue, ...]
+    blocked: tuple[RejectedSlot, ...] = ()
 
 
 def _listing(row: dict, origin: Origin) -> Listing:
@@ -67,6 +76,7 @@ class DatasetRepository:
     def load(self, release: int) -> Dataset:
         require(type(release) is int and release >= 1, "invalid release")
         manifests, listings, observations, actions, rejected = [], [], [], [], []
+        blocked = []
         previous = "0" * 64
         for number in range(1, release + 1):
             path = self.directory / f"market-{number}.jsonl"
@@ -106,7 +116,15 @@ class DatasetRepository:
                     except (KeyError, ValueError, TypeError) as error:
                         rejected.append(Issue(Quality.INVALID, row["id"], origin.available_at,
                                               f"{origin.record_id}: {error}"))
+                        # Even a malformed price payload can supersede an older slot.
+                        try:
+                            start = timestamp(row["bar"]["start"])
+                            interval = row["bar"]["interval_seconds"]
+                        except (KeyError, TypeError, ValueError):
+                            continue
+                        if type(interval) is int and interval > 0:
+                            blocked.append(RejectedSlot(row["id"], start, interval, origin))
                 else:
                     raise ValueError(f"unknown record type at {origin.record_id}")
         return Dataset(tuple(manifests), tuple(listings), tuple(observations),
-                       tuple(actions), tuple(rejected))
+                       tuple(actions), tuple(rejected), tuple(blocked))

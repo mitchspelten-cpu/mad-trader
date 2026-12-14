@@ -5,7 +5,8 @@ from datetime import datetime, timedelta
 
 from ..domain import require, utc
 from .calendar import Calendar, Day, NEW_YORK, SyntheticCalendar
-from .contracts import CorporateAction, Issue, Listing, Observation, Quality, Snapshot, adjust
+from .contracts import (CorporateAction, Coverage, DecisionMark, Issue, Listing,
+                        Observation, Quality, Snapshot, adjust)
 from .repository import Dataset
 
 
@@ -23,7 +24,8 @@ def _issues(issues):
 
 class SyntheticProvider:
     capabilities = frozenset({"discovery", "history", "point_in_time", "quality",
-                              "raw", "split_adjusted", "cash_dividend_events"})
+                              "raw", "split_adjusted", "cash_dividend_events",
+                              "coverage", "decision_marks"})
 
     def __init__(self, dataset: Dataset, calendar: Calendar | None = None,
                  stale_after: timedelta = timedelta(minutes=5)):
@@ -83,6 +85,14 @@ class SyntheticProvider:
         """Filter availability before computing stream diagnostics or ranking revisions."""
         issues = [i for i in self.data.rejected if i.at <= as_of]
         groups = defaultdict(list)
+        blocked = defaultdict(int)
+        for bad in self.data.blocked:
+            if bad.origin.available_at <= as_of:
+                key = bad.instrument_id, bad.interval, bad.start
+                blocked[key] = max(blocked[key], bad.origin.revision)
+                if bad.origin.revision > 1:
+                    issues.append(Issue(Quality.INVALID, bad.instrument_id, bad.start,
+                                        f"blocked revision {bad.origin.revision}"))
         last = {}
         for row in self.data.observations:
             bar, origin = row.bar, row.origin
@@ -96,12 +106,16 @@ class SyntheticProvider:
             state = self._check(row, as_of)
             if state is not Quality.VALID:
                 issues.append(Issue(state, row.instrument_id, bar.start, origin.record_id))
+                slot = (*key, bar.start)
+                blocked[slot] = max(blocked[slot], origin.revision)
                 continue
             groups[(*key, bar.start, origin.revision)].append(row)
 
         selected = {}
         for (symbol_id, interval, start, revision), rows in sorted(groups.items()):
             key = symbol_id, interval, start
+            if revision <= blocked[key]:
+                continue
             # A conflicting highest revision invalidates this slot. Never select
             # by file order or fall back to a superseded value.
             unique = {(r.bar.open, r.bar.high, r.bar.low, r.bar.close, r.bar.volume)
@@ -115,6 +129,51 @@ class SyntheticProvider:
             else:
                 selected[key] = min(rows, key=lambda r: (r.origin.available_at, r.origin.record_id))
         return selected, issues
+
+    @property
+    def sealed_through(self) -> datetime:
+        return self.data.manifests[-1].sealed_through
+
+    def coverage(self, as_of: datetime) -> Coverage:
+        cutoff = utc(as_of)
+        # Pin the first release sealing this cutoff, independent of later appends.
+        releases = self.data.manifests
+        m = next((r for r in releases if r.sealed_through >= cutoff), releases[-1])
+        return Coverage(m.source, m.release, m.sealed_through, cutoff, m.sha256)
+
+    def mark(self, instrument_id: str, as_of: datetime, interval: int = 300) -> DecisionMark:
+        """Only the current session's latest completed slot can supply a new mark."""
+        require(type(interval) is int and 0 < interval <= 86400, "invalid interval")
+        coverage = self.coverage(as_of)
+        actions = self._actions(instrument_id, as_of)
+        if coverage.beyond_seal:
+            return DecisionMark(coverage, Quality.UNSEALED, None, actions)
+        session = self.calendar.session(as_of.astimezone(NEW_YORK).date())
+        if session.kind is Day.UNKNOWN:
+            return DecisionMark(coverage, Quality.UNKNOWN, None, actions)
+        if session.kind in (Day.HOLIDAY, Day.WEEKEND):
+            return DecisionMark(coverage, Quality.MISSING, None, actions)
+        opening, closing = session.bounds
+        step = timedelta(seconds=interval)
+        count = (min(as_of, closing) - opening) // step
+        if count <= 0:
+            return DecisionMark(coverage, Quality.MISSING, None, actions)
+        selected, _ = self._select(as_of)
+        rows = [r for (identity, seconds, start), r in selected.items()
+                if identity == instrument_id and seconds == interval and start >= opening]
+        latest = max(rows, key=lambda r: r.bar.end, default=None)
+        if not latest:
+            state = Quality.MISSING
+        elif as_of - latest.bar.end > self.stale_after:
+            state = Quality.STALE
+        elif latest.bar.end != opening + count * step:
+            state = Quality.MISSING
+        elif not any(l.instrument_id == instrument_id and l.instrument == latest.bar.instrument
+                     for l in self.discover(as_of, as_of)):
+            state = Quality.UNSUPPORTED
+        else:
+            state = Quality.VALID
+        return DecisionMark(coverage, state, latest if state is Quality.VALID else None, actions)
 
     def quality(self, as_of: datetime) -> tuple[Issue, ...]:
         """Dataset arrival diagnostics. Range-dependent gaps and age belong to snapshot."""

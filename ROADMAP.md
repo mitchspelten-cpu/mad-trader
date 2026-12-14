@@ -1,6 +1,6 @@
 # MAD Trader development roadmap
 
-**Review gate.** Task 002 and its design specifications were reviewed. Task 003 covers only the offline point-in-time market data layer. Further implementation requires separate approval.
+**Review gate.** Task 003 was reviewed. Task 004 authorizes offline accounting and market-data hardening only. Further implementation requires separate approval.
 
 ## Planning assumptions
 
@@ -32,6 +32,10 @@ See the [implementation report](TASK_002_REPORT.md). The approved scope uses the
 ## Task 003 | Point-in-time market data
 
 The [implementation report](TASK_003_REPORT.md) covers synthetic releases, effective membership, session boundaries, quality diagnostics, revisions and split-adjusted prices. This phase excludes external sourcing and financial postings. Review fixture coverage and the release cutoff policy before expanding beyond synthetic data.
+
+## Task 004 | Offline portfolio accounting
+
+The [accounting report](TASK_004_REPORT.md) covers the journal, reservations, fixture fills, FIFO, split and dividend accounting, data eligibility and point-in-time valuation. These accounting operations are for trusted synthetic tests. The independent risk controller and simulated execution remain unimplemented.
 
 ## Decisions before expansion
 
