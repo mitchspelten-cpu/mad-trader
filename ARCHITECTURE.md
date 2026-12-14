@@ -1,6 +1,28 @@
 # MAD Trader architecture proposal
 
-**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Task 002 implements the offline contracts and input replay below. The remaining deployment and service design is proposed.
+**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 and 003 implement the offline contracts, input replay and synthetic market data layer. The remaining deployment and service design is proposed.
+
+## Task 003 market data boundary
+
+The [provider protocol](mad_trader/market/contracts.py) supports discovery, raw history, snapshot queries, arrival diagnostics and capability reporting. Only [SyntheticProvider](mad_trader/market/provider.py) is implemented. No original bar schema or replay digest changed.
+
+### Two clocks and identity
+
+- Event time describes when a bar starts or a change becomes effective. Availability is the earliest instant the research process may learn it. Both use aware UTC. Listing membership is keyed by a stable instrument ID, independent of ticker. Discovery first restricts availability, then selects the latest effective change and its highest revision. An inactive listing ends membership. Ambiguous winning metadata fails closed.
+- A snapshot requests a half-open bar window, interval and inclusive information cutoff. Only complete bars fully within the window and available by the cutoff can appear. A later cutoff can reconstruct a corrected view of an earlier window. To reproduce a historical decision, use its original cutoff for every lookup. Never substitute a later corrected snapshot into an earlier decision.
+- Each observation links to its source, release/line identifier, revision and availability. Raw history preserves all structurally valid visible arrivals, including questionable observations, for audit. Use selected samples and quality flags for research. The highest eligible revision wins within each instrument, start and interval. Identical repeats are flagged and collapse to the earliest receipt. Conflicting values at the highest revision suppress the slot until a higher valid revision arrives.
+
+### Sessions and quality
+
+The synthetic calendar defines explicit regular and early sessions in America/New_York. Convert local boundaries to UTC using the system timezone database. Missing coverage remains unknown. Generate expected slots from the session open only while the whole interval fits. Skip closed sessions. Report missing bars without filling prices. Surface inactive IDs, calendar failures, off-grid observations, invalid payloads, duplicate arrivals, conflicts and out-of-order starts. Compute staleness from the most recent usable bar end within each requested session, measured against the earlier of session close, window end and cutoff. No usable mark after an expected completion also flags stale. The five-minute tolerance is configurable.
+
+### Storage and adjustments
+
+The [local repository](mad_trader/market/repository.py) reads a pinned sequence of JSON Lines files. Each header declares schema version, source, release number, inclusive seal time, SHA-256 of exact remaining bytes and SHA-256 of the entire preceding file (zeros at inception). New records must arrive strictly after the prior seal and no later than their own seal. Never backdate a correction. Append another release and retain the original. These checks detect drift, not malicious replacement of an entire chain. Pin the source revision externally for trusted reproduction.
+
+Malformed observations with known receipt times are quarantined. Untrustworthy envelopes or invalid reference data prevent loading. Query digests cover canonical snapshot content, including window, cutoff, observed revisions, diagnostics and applicable actions. A later release hash is intentionally excluded so appending future data preserves earlier snapshot bytes.
+
+Split ratios are new shares per old share. Divide each prior raw OHLC value by the product of known, effective ratios using exact fractions. Round once to eight decimal places, ties to even. Never adjust raw volume, positions or cash. Report cash dividends separately. The adjusted view measures split-normalized prices and excludes dividend reinvestment.
 
 ## Implemented offline boundary
 

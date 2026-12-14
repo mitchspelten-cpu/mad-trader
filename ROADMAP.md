@@ -1,6 +1,6 @@
 # MAD Trader development roadmap
 
-**Review gate.** Task 001 was reviewed. Only the Task 002 offline foundation was approved for implementation. Later phases require separate approval.
+**Review gate.** Task 002 and its design specifications were reviewed. Task 003 covers only the offline point-in-time market data layer. Further implementation requires separate approval.
 
 ## Planning assumptions
 
@@ -29,6 +29,10 @@ See the [implementation report](TASK_002_REPORT.md). The approved scope uses the
 3. Create a minimal synthetic stock and ETF fixture, an injected clock and a deterministic replay test that emits ordered input events only. No broker, web UI, external model or order placement.
 4. Demonstrate identical input digests twice, rejection of invalid amounts and future records, no outbound calls and preservation of the upstream regression suite. Submit evidence and remaining design questions for review.
 
+## Task 003 | Point-in-time market data
+
+The [implementation report](TASK_003_REPORT.md) covers synthetic releases, effective membership, session boundaries, quality diagnostics, revisions and split-adjusted prices. This phase excludes external sourcing and financial postings. Review fixture coverage and the release cutoff policy before expanding beyond synthetic data.
+
 ## Decisions before expansion
 
-Before phase 2 select data rights and history depth. Before phase 3 approve simulation limits and emergency behavior. Before phase 4 freeze benchmarks and evaluation rules. Before external services agree on cost ceilings and privacy. Before hosting complete the [security checklist](SECURITY.md) and test restore and reset.
+Before real historical ingestion select data rights and history depth. Before phase 3 approve simulation limits and emergency behavior. Before phase 4 freeze benchmarks and evaluation rules. Before external services agree on cost ceilings and privacy. Before hosting complete the [security checklist](SECURITY.md) and test restore and reset.

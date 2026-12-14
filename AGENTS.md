@@ -2,7 +2,9 @@
 
 ## Current authorization
 
-Task 001 was reviewed at `62560f7db8814f5198d69561315cd6c8148c8abc`. Task 002 authorizes only the offline foundation, synthetic input replay, regression tests, local commit and documentation on `task-002-offline-foundation`. Do not push, merge or begin Task 003 without approval.
+Task 002 and its design documentation were approved at `0dcc3760147eb134d670c2709d0fd8e2344dc13c`. Task 003 authorizes the offline point-in-time market data engine, bounded calendar, synthetic fixtures, quality checks, corporate-action views, local demonstration, tests, documentation and local commit on `task-003-market-data-engine`. Do not push, merge or start Task 004 without approval.
+
+Keep all providers offline. Preserve raw records and sealed dataset releases. Filter by availability before selecting revisions, membership or adjustments. Never interpolate gaps or assume unknown sessions are open. Do not implement trading, broker connections, external data, AI agents, optimization, a ledger or a frontend.
 
 Keep the inherited scripts, examples and tests intact except for the approved root allowlist in tests/test_repo.py. Preserve [LICENSE](LICENSE) and original attribution to Jake Schincariol, [day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill). Include the MIT notice with copies or substantial portions.
 
@@ -18,6 +20,6 @@ Before editing, compare `pwd -P`, `realpath ~/Projects/mad-trader` and `git rev-
 
 ## Verification and reading order
 
-Use Python 3.12 from an external virtual environment. From the repository root run `python -B -m unittest discover -s tests` and `python -B -m mad_trader`. See [Task 002 report](TASK_002_REPORT.md) for setup, expected hashes and the exact list of project additions. Keep the root allowlist explicit.
+Use Python 3.12 from an external virtual environment with system timezone data for America/New_York. From the repository root run `python -B -m unittest discover -s tests`, `python -B -m mad_trader` and `python -B -m mad_trader market-data`. See [Task 002 setup](TASK_002_REPORT.md) and [Task 003 results](TASK_003_REPORT.md). Keep the root allowlist explicit.
 
 Start with [the audit](REPOSITORY_AUDIT.md) and [product scope](PROJECT_SPEC.md). Follow [architecture](ARCHITECTURE.md), [security](SECURITY.md), [roadmap](ROADMAP.md) and [cost assumptions](COST_ESTIMATE.md). Treat future systems as proposals.
