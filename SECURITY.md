@@ -78,3 +78,9 @@ A future paper connection requires a separate scope decision, approved credentia
 4. Require documented operator review and explicit reset. Never resume on a timer or model recommendation.
 
 **Open decisions** include a private reporting channel, retention periods, recovery objectives and hosting identity provider.
+
+## Task 009 | Local trust and funding
+
+The application accepts loopback Host values on port 8765. Browser commands must originate from that exact HTTP origin with an explicit local action header, JSON content type and bounded body. No cross-origin access is enabled. Trust depends on the local operator and private filesystem. Other local processes can supply those headers. Production authentication, independent evidence custody and remote access remain out of scope. Never enter secrets or personal banking details into free-text drafts.
+
+MAD Trader must never receive money, collect payment cards or bank credentials, initiate a payment or transfer, or trust arbitrary redirects. Task 009 accepts no payment URL or operational method. Before a future handoff, validate the actual broker, account, jurisdiction, exact HTTPS host and permitted path. Reject arbitrary destinations, unverified redirects and invented payment details. Neither browser return nor payment callback proves settlement. Reconcile broker identifiers once against settled funds. Stop processing remains independent of all funding workflows.

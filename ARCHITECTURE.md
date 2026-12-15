@@ -178,3 +178,11 @@ Proposed API surface under `/v1`
 | POST /runs/{id}/stop and /runs/{id}/reset | Operator-only audited commands. Reset requires current state version and reconciliation. |
 
 No direct order, fill injection or model-controlled policy endpoint. Start with local-only access. Apply [security requirements](SECURITY.md) before remote operation.
+
+## Task 009 | Local implementation
+
+The [launcher](web/mad) stages React, TypeScript, Vite and D3 outside Git. FastAPI serves one static origin and versioned /api/v1 reads. Catalog rows separate source digests from checksums of enriched reports. Historical imports reproduce the accounting state or execution audit before attaching additional evidence. Snapshot projections use fractions and validated source timestamps. Browser chart coordinates are approximate. Source values remain exact strings.
+
+Only explicit commands launch a spawned worker. Admission stays within the worker and its unique ledger. The API can persist a stop request but cannot mint a permit. The worker checks requests between steps, calls the independent controller, reads its durable audit back and records the matching receipt. Lost admission never schedules a restart. Display preferences and drafts live apart from the ledger.
+
+The funding contract stores an ID, demo platform/account, exact amount, currency, purpose, optional instruction link, creation time, expiry, draft status, absent settlement evidence and unavailable reconciliation. Task 011 must negotiate broker-independent capabilities for a verified portal, hosted session, manual instructions or no method. Persist authoritative broker event IDs with unique constraints per account and currency. Reconcile intent matches and earmarks before releasing settled cash for allocation.

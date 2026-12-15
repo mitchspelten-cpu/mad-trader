@@ -2,11 +2,11 @@
 
 ## Current authorization
 
-Task 008.1 authorizes publication of the exact offline baseline `7c847c13013a848e9632450136ec48b70d0ce0cb` and the separate documentation branch `product-scope-extension`. See the [owner-approved scope](PRODUCT_SCOPE_EXTENSION.md) and [phase gates](ROADMAP.md). Await independent review. No merge or Task 009 implementation is authorized.
+Task 009 authorizes a separate maintenance commit and local offline application work from reviewed scope commit `ddfc8662dca0dc96f44d91f6ae1427f70de8cf96`. The React interface and typed FastAPI service run on localhost. Use [the application guide](TASK_009_REPORT.md) for external dependencies and verification. Keep generated files outside Git. Await independent review. Do not push, merge or start Task 010.
 
 Treat future operating modes and example instructions as requirements only. Keep the four hypothetical research portfolios separate from any account. Research, recommendations and owner confirmation cannot grant risk authority. Never initiate a bank transfer. External services, broker connectivity, unattended operation and real capital each need explicit approval.
 
-Keep all providers offline. Preserve raw records and sealed dataset releases. Filter by availability before selecting revisions, membership or adjustments. Never interpolate gaps or assume unknown sessions are open. Do not implement real orders, broker connections, external feeds, hosted models, automatic optimization or a frontend.
+Keep all providers offline. Preserve raw records and sealed dataset releases. Filter by availability before selecting revisions, membership or adjustments. Never interpolate gaps or assume unknown sessions are open. Do not implement real orders, broker connections, external feeds, hosted models, automatic optimization or remote hosting.
 
 Import trusted accounting fixtures only before risk registration. After registration the controller and its trusted simulated execution coordinator manage holds, releases, dry consumption and the stop on the ledger connection. Never pass a writer, policy editor, simulation clock control or consumption harness to a strategy or model. No bypass or reset is authorized. The legacy Authorization data class never grants permission. Never issue authority when the safety database cannot be verified.
 

@@ -116,3 +116,11 @@ For the no-flow example, period return equals ending equity divided by starting 
 3. Test delayed acknowledgement, failed stop delivery, duplicate requests and reload after halt. Verify stop remains reachable by keyboard from every destination.
 4. Trace a chart point through a contested signal to evidence and return to the same selection. Verify the table works without a pointer.
 5. Check every breakpoint, zoom, focus visibility and screen-reader labels against the design system and the approved reference when available.
+
+## Task 009 | Implemented offline interface
+
+See the [application guide](TASK_009_REPORT.md) for implemented scope and limits. Routes use hash navigation within the same local origin. The archived reports are independent. Switch the selected experiment to change evidence. No historical risk card establishes active safety.
+
+Add Funds opens from the header, Capital Management, Ask MAD and Executive Orders. Choose the offline demo, currency, amount, purpose and expiry, then review and save a local draft. From a saved future-deposit instruction the wizard carries the instruction ID. Display unavailable methods and disabled handoff with the disconnected explanation. Do not mark the draft as a deposit. A future verified official broker environment handles authentication and payment. Display pending, unmatched and settled events only from authoritative records.
+
+Productivity periods use Europe/Amsterdam by default. Calendar uses today's local date. Simulation uses the final valuation date. Rolling day ranges include that local date. Calendar periods run from their opening through that date, weeks begin Monday and custom end dates are exclusive. Show no observations or unavailable metrics with a reason where the selected source cannot support them.

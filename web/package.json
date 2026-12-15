@@ -1,0 +1,26 @@
+{
+  "name": "mad-trader-offline",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "lucide-react": "0.554.0",
+    "d3-scale": "4.0.2"
+  },
+  "devDependencies": {
+    "@types/d3-scale": "4.0.9",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "vite": "7.3.5",
+    "typescript": "5.9.3",
+    "@playwright/test": "1.58.2",
+    "prettier": "3.8.1"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "npm run check && vite build",
+    "test": "node --test *.test.mjs",
+    "browser": "playwright test"
+  }
+}

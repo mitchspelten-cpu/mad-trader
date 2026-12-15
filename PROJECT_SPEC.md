@@ -58,3 +58,7 @@ Repeat with debate disabled and with deterministic features alone. Retain the mo
 - What monthly spending cap, storage retention, hosting region and dashboard access model are acceptable?
 
 The inherited example amounts are test inputs only. No risk profile or external subscription has been approved.
+
+## Task 009 | Central offline workspace
+
+The [interactive application](TASK_009_REPORT.md) connects seven recorded demonstrations, isolated user-started synthetic work, local questions and instruction drafts. Add Funds follows [section 17](PRODUCT_SCOPE_EXTENSION.md#17-broker-hosted-add-funds). Saving, editing or canceling an intent must leave all four books unchanged. A future broker-hosted handoff requires separate approval. Payment credentials, transfers and custody remain outside MAD Trader.

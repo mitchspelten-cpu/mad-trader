@@ -1,0 +1,57 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+export MAD_HOME="${MAD_HOME:-$HOME/Library/Application Support/MAD Trader}"
+export PYTHONDONTWRITEBYTECODE=1
+export npm_config_audit=false npm_config_fund=false npm_config_update_notifier=false
+case "$MAD_HOME" in /*) ;; *) echo "Use an absolute MAD_HOME outside the repository" >&2; exit 1;; esac
+mkdir -p "$MAD_HOME"
+MAD_HOME=$(cd "$MAD_HOME" && pwd -P)
+case "$MAD_HOME/" in "$(pwd -P)/"*) echo "Select an external MAD_HOME" >&2; exit 1;; esac
+if [[ -x "$MAD_HOME/bin/node" && -x "$MAD_HOME/bin/npm" ]]; then
+  export PATH="$MAD_HOME/bin:$PATH"
+fi
+py="$MAD_HOME/venv/bin/python"
+ui="$MAD_HOME/web"
+sync_web() {
+  mkdir -p "$ui"
+  cp web/*.tsx web/*.css web/*.mjs web/*.json web/index.html "$ui/"
+}
+check_node() {
+  node -e "const [a,b]=process.versions.node.split('.').map(Number); if(a<22||(a==22&&b<13)) throw Error('Use Node 22.13 or newer')"
+  command -v npm >/dev/null || { echo "Install npm"; exit 1; }
+}
+if [[ "${1:-}" == setup ]]; then
+  check_node
+  "${PYTHON:-python3.12}" -m venv "$MAD_HOME/venv"
+  "$py" -m pip install --disable-pip-version-check -r web/requirements.lock
+  sync_web
+  (cd "$ui" && npm ci --ignore-scripts && npm run build)
+fi
+[[ -x "$py" ]] || { echo "Run bash web/mad setup first"; exit 1; }
+"$py" -c 'import sys,fastapi,uvicorn,httpx,zoneinfo; assert sys.version_info[:2]==(3,12), "Use Python 3.12"; zoneinfo.ZoneInfo("Europe/Amsterdam"); zoneinfo.ZoneInfo("America/New_York")'
+case "${1:-}" in
+  setup) "$py" -m pip check; exit ;;
+  record) exec "$py" -B -m mad_trader.app.record ;;
+  test)
+    check_node
+    sync_web
+    (
+      export PYTHONPATH="$PWD/web/offline"
+      probe=0
+      "$py" -B -c 'import socket; socket.socket()' 2>/dev/null || probe=$?
+      [[ "$probe" == 88 ]] || { echo "Network guard failed"; exit 1; }
+      "$py" -B -m unittest discover -s tests
+    )
+    cd "$ui"
+    npm run check
+    npm test
+    exit ;;
+  browser) check_node; sync_web; cd "$ui"; npm run browser; exit ;;
+  dev|build) check_node; sync_web; (cd "$ui" && npm run build); [[ "$1" != build ]] || exit 0 ;;
+  start) ;;
+  *) echo "Use setup, record, dev, build, start, test or browser"; exit 1 ;;
+esac
+[[ -s "$ui/dist/index.html" ]] || { echo "Run bash web/mad build"; exit 1; }
+exec "$py" -B -m uvicorn mad_trader.app.api:app --host 127.0.0.1 --port 8765 --no-proxy-headers --no-access-log

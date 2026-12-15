@@ -651,3 +651,9 @@ Do not replace the interactive application phase with another exclusively resear
 - Multi-session and overnight position validation.
 
 The owner has prioritized a working interactive application as the next major development phase.
+
+## 17. Broker-hosted Add Funds
+
+Task 009 adds the [offline interface](TASK_009_REPORT.md). Add Funds is reachable from the header, Capital Management, Ask MAD and Executive Orders. The owner selects the platform and account, currency, amount, purpose and expiry. Purposes cover automatic allocation, long-term or dividend investing, an Executive Order or keeping cash. Save only a simulated local intent. Show no broker connection and disable payment. An intent creates no available funds.
+
+Task 011 must verify the account, jurisdiction and broker support for a hosted session, official portal, verified manual instructions or explicit unavailability. Broker-hosted iDEAL, Open Banking and SEPA are possibilities only. Never assume a session API or prefilled link exists. Prefer a verified hosted session where supported, otherwise use the approved official funding portal when available. The owner authenticates and pays there. Only unique, settled, reconciled broker events can become eligible for allocation. The independent Risk Controller still governs subsequent investments.

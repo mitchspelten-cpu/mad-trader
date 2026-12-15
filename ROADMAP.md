@@ -58,3 +58,7 @@ The [execution report](TASK_006_REPORT.md) covers atomic handoff, bounded fills,
 ## Decisions before expansion
 
 Confirm data licensing, privacy, cost ceilings and operator permissions before approving services. Before hosting, complete the [security checklist](SECURITY.md) and test restore and stop persistence. Any future use of actual investment funds requires a separate owner decision and explicit authorization.
+
+## Task 009 review and funding gates
+
+Review the [local app](TASK_009_REPORT.md) before further work. Task 010 remains gated on separate approval. Task 011 must verify each broker-hosted funding capability, fallback, destination and reconciliation mechanism. Task 012 must additionally verify independent custody of blind evidence and recovery checkpoints. Preserve all prior validation requirements.
