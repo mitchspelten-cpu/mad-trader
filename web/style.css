@@ -750,3 +750,262 @@ textarea {
 form > .row {
   margin-top: 16px;
 }
+/* The header keeps the dataset and stop outside page navigation. */
+header {
+  height: 64px;
+  gap: 14px;
+}
+.tools select {
+  flex: 0 0 170px;
+  max-width: 170px;
+  padding: 7px 8px;
+}
+.state {
+  white-space: nowrap;
+  line-height: 1.55;
+}
+.evidence,
+.notice {
+  top: 64px;
+}
+.body {
+  padding: 18px 22px 28px;
+}
+.stack,
+.cards,
+.split {
+  gap: 14px;
+}
+.hero > * + * {
+  margin-top: 9px;
+}
+.hero .plot {
+  height: 166px;
+  margin-top: 8px;
+}
+.balances .pair:nth-child(2),
+.balances .pair:nth-child(4) {
+  font-weight: 600;
+}
+.balances .pair {
+  padding: 10px 0;
+}
+.cards .agent {
+  padding: 14px;
+  gap: 7px;
+}
+.cards .agent:last-child svg {
+  color: var(--purple);
+}
+.library .archiveEntry {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 13px 10px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  border-radius: 0;
+}
+.archiveEntry small {
+  flex-shrink: 0;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.archiveEntry svg {
+  color: var(--blue);
+}
+.library p {
+  margin: 8px 0;
+}
+.library {
+  max-width: 900px;
+}
+.heading .link {
+  min-height: 20px;
+}
+th:has(button) {
+  vertical-align: middle;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (min-width: 1024px) and (max-width: 1200px) {
+  header {
+    gap: 9px;
+    padding: 0 12px;
+  }
+  .tools select {
+    flex-basis: 154px;
+  }
+  .cards .agent {
+    padding: 11px;
+  }
+}
+@media (max-width: 1023px) {
+  nav {
+    top: 64px;
+  }
+  .body {
+    padding: 14px;
+  }
+  header {
+    gap: 8px;
+  }
+}
+@media (max-width: 960px) {
+  header {
+    height: 96px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+  }
+  .top,
+  .tools {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .tools select {
+    flex: 0 0 164px;
+    max-width: 164px;
+  }
+  .tools .primary {
+    flex-shrink: 0;
+  }
+  .tools small {
+    margin: 0;
+  }
+  nav,
+  .evidence,
+  .notice {
+    top: 96px;
+  }
+}
+@media (max-width: 540px) {
+  .body {
+    padding: 12px;
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .cards .agent {
+    padding: 10px;
+    gap: 5px;
+  }
+  .cards .agent .row {
+    font-size: 0.88rem;
+    gap: 5px;
+  }
+  .cards .agent .row svg:last-child:not(:first-child) {
+    display: none;
+  }
+  .cards .agent strong {
+    font-size: 1.18rem;
+  }
+  .cards .agent .line {
+    gap: 3px;
+  }
+  .hero .plot {
+    height: 140px;
+  }
+  .tools select {
+    flex: 1 0 138px;
+    max-width: 156px;
+    padding: 4px;
+    font-size: 0.86rem;
+  }
+  .tools .state {
+    white-space: normal;
+    line-height: 1.25;
+    font-size: 0.72rem;
+  }
+  .top .mobile {
+    display: block;
+  }
+  .heading .row {
+    gap: 6px;
+  }
+  .labActions button {
+    min-height: 38px;
+  }
+  .top .stop {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 370px) {
+  header {
+    height: 116px;
+  }
+  .top {
+    gap: 5px;
+  }
+  .top .mobile {
+    max-width: 42px;
+  }
+  .top .badge {
+    white-space: normal;
+    line-height: 1.12;
+    max-width: 82px;
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 4px;
+  }
+  .tools select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .tools .state {
+    grid-area: 2/1/3/3;
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .state br {
+    display: none;
+  }
+  .state br + span:before {
+    content: " · ";
+  }
+  nav,
+  .evidence,
+  .notice {
+    top: 116px;
+  }
+  .cards .agent .row svg {
+    display: none;
+  }
+  .cards .agent .row {
+    font-size: 0.84rem;
+  }
+  .cards .agent small {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 540px) {
+  .library .archiveEntry {
+    gap: 8px;
+    padding: 11px 2px;
+  }
+  .library .archiveEntry small {
+    font-size: 0.8rem;
+  }
+}
+table td.num {
+  min-width: 100px;
+}
+table th:has(button) {
+  padding-inline: 9px;
+}
+table .identity {
+  white-space: nowrap;
+  max-width: none;
+}

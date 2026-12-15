@@ -1,6 +1,6 @@
 # MAD Trader development roadmap
 
-**Current gate.** Task 008.1 publishes the reviewed offline baseline and [extended requirements](PRODUCT_SCOPE_EXTENSION.md). Await independent review and separate authorization before Task 009. Each subsequent task needs its own approval.
+**Current gate.** Task 009.1 prepares the interactive branch for independent review. The [home server assessment](DEPLOYMENT_READINESS.md) proposes a 4 GB single-workload trial, then an 8 GB upgrade before sharing with a separate Home Assistant VM. No installation or access changes are authorized. Each subsequent task needs separate approval.
 
 ## Task 009 | Interactive Application & API
 
@@ -62,3 +62,7 @@ Confirm data licensing, privacy, cost ceilings and operator permissions before a
 ## Task 009 review and funding gates
 
 Review the [local app](TASK_009_REPORT.md) before further work. Task 010 remains gated on separate approval. Task 011 must verify each broker-hosted funding capability, fallback, destination and reconciliation mechanism. Task 012 must additionally verify independent custody of blind evidence and recovery checkpoints. Preserve all prior validation requirements.
+
+## Task 009.1 | Review sequence
+
+Verify Mission Control, restored preferences, the compact selector and Learning Lab archive. Review the [proposed LXC trial](DEPLOYMENT_READINESS.md) before any deployment. Task 010 retains worker isolation, authenticated controls, recovery and allocation work. Task 011 remains gated paper integration with verified funding capabilities. Task 012 retains independent validation, recovery drills and readiness assessment.

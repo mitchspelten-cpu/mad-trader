@@ -62,3 +62,7 @@ The inherited example amounts are test inputs only. No risk profile or external 
 ## Task 009 | Central offline workspace
 
 The [interactive application](TASK_009_REPORT.md) connects seven recorded demonstrations, isolated user-started synthetic work, local questions and instruction drafts. Add Funds follows [section 17](PRODUCT_SCOPE_EXTENSION.md#17-broker-hosted-add-funds). Saving, editing or canceling an intent must leave all four books unchanged. A future broker-hosted handoff requires separate approval. Payment credentials, transfers and custody remain outside MAD Trader.
+
+## Task 009.1 | Acceptance and hosting choice
+
+The primary experience is Mission Control. Use the last valid selection or AI Agents and keep historical synthetic data distinct from actual holdings. Archive management belongs in Learning Lab. The owner selected self-hosting on a Dell Wyse 5070 Slim. A 4 GB trial would run MAD Trader alone. Upgrade to 8 GB before considering Home Assistant in a separate VM. See [deployment gates](DEPLOYMENT_READINESS.md).

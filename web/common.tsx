@@ -61,10 +61,13 @@ export async function api(path: string, body?: unknown) {
       : { signal: AbortSignal.timeout(8000) },
   );
   if (!r.ok)
-    throw Error(
-      r.status === 422
-        ? "Invalid fields. Check required terms, amount, budget and expiry."
-        : "Local request failed. Check the server and reload.",
+    throw Object.assign(
+      Error(
+        r.status === 422
+          ? "Invalid fields. Check required terms, amount, budget and expiry."
+          : "Local request failed. Check the server and reload.",
+      ),
+      { status: r.status },
     );
   return r.json();
 }
@@ -215,6 +218,45 @@ const columns: Record<string, string[]> = {
   Drafts: ["kind", "amount", "currency", "purpose", "state"],
   Comparison: ["provider", "replay"],
 };
+function columnClass(key: string) {
+  if (
+    [
+      "portfolio",
+      "agent",
+      "instrument",
+      "action",
+      "state",
+      "status",
+      "at",
+      "entry",
+    ].includes(key)
+  )
+    return "identity";
+  return [
+    "amount",
+    "quantity",
+    "price",
+    "remaining",
+    "fees",
+    "fee",
+    "duration",
+    "pnl",
+    "basis",
+    "market_value",
+    "weight",
+    "rate",
+    "eligible",
+    "score",
+    "equity",
+    "return",
+    "baseline",
+    "candidate",
+    "passive",
+  ].includes(key)
+    ? "num"
+    : "";
+}
+
 export function Table({
   group,
   rows,
@@ -283,7 +325,7 @@ export function Table({
           <thead>
             <tr>
               {cols.map((k) => (
-                <th key={k}>
+                <th key={k} className={columnClass(k)}>
                   <button
                     onClick={() => {
                       setSort(k);
@@ -302,29 +344,7 @@ export function Table({
             {data.slice(start, start + n).map((r, i) => (
               <tr key={i}>
                 {cols.map((k) => (
-                  <td
-                    key={k}
-                    className={
-                      [
-                        "amount",
-                        "quantity",
-                        "price",
-                        "remaining",
-                        "fees",
-                        "fee",
-                        "duration",
-                        "pnl",
-                        "basis",
-                        "market_value",
-                        "weight",
-                        "rate",
-                        "eligible",
-                        "score",
-                      ].includes(k)
-                        ? "num"
-                        : ""
-                    }
-                  >
+                  <td key={k} className={columnClass(k)}>
                     {cell(r[k] ?? r.metrics?.[k], k)}
                   </td>
                 ))}

@@ -39,3 +39,30 @@ test("only linked authorizations shown", () => {
   assert.equal(r.risk.length, 1);
   assert.equal(r.risk[0].permit, "c");
 });
+import { resolveDataset } from "./format.mjs";
+const recordings = ["portfolio", "agents", "market-data"].map((id) => ({
+  id,
+  state: "recorded",
+  digest: "verified",
+}));
+test("no selection defaults to AI Agents regardless of archive order", () => {
+  assert.equal(resolveDataset(recordings, "").id, "agents");
+  assert.equal(resolveDataset([], "agents"), undefined);
+});
+test("valid saved choices including completed runs are restored", () => {
+  assert.equal(resolveDataset(recordings, "market-data").id, "market-data");
+  const completed = { id: "done", state: "completed", digest: "bound" };
+  assert.equal(resolveDataset([...recordings, completed], "done"), completed);
+});
+test("missing and failed selections recover without resuming work", () => {
+  for (const state of ["failed", "interrupted", "canceled"]) {
+    const list = [...recordings, { id: "old", state }];
+    assert.equal(resolveDataset(list, "old").id, "agents");
+    assert.equal(resolveDataset(list, "unknown").id, "agents");
+  }
+});
+test("an explicitly selected active run stays identifiable", () => {
+  const active = { id: "active", state: "running" };
+  assert.equal(resolveDataset([active, ...recordings], "active"), active);
+  assert.equal(resolveDataset([active, ...recordings], "").id, "agents");
+});

@@ -36,7 +36,7 @@ import {
 import { Equity } from "./dashboard";
 import { Agents, Capital, Dividends, Floor, Learning, Risk } from "./reports";
 import { Ask, Compose, Settings } from "./drafts";
-import { pages, stopLabel } from "./format.mjs";
+import { pages, stopLabel, resolveDataset } from "./format.mjs";
 import "./style.css";
 
 const icons = [
@@ -60,12 +60,7 @@ const route = () =>
     ),
   );
 function App() {
-  const [narrow, setNarrow] = useState(innerWidth < 1024);
-  useEffect(() => {
-    const resize = () => setNarrow(innerWidth < 1024);
-    addEventListener("resize", resize);
-    return () => removeEventListener("resize", resize);
-  }, []);
+  const [invalid, rejectDataset] = useState<string>();
   const [page, setPage] = useState(route),
     [rail, collapse] = useState(localStorage.rail === "small"),
     [drawer, toggle] = useState(false);
@@ -78,7 +73,7 @@ function App() {
     [error, warn] = useState(""),
     [loading, busy] = useState(false),
     [pending, stop] = useState(""),
-    [chooser, show] = useState(false);
+    [archive, show] = useState(false);
   const focus = useRef<HTMLElement | null>(null);
   const refresh = async () => {
     try {
@@ -108,7 +103,12 @@ function App() {
   const prefs = catalog?.preferences || {},
     runs: Run[] = catalog?.experiments || [],
     active = runs.find((r) => r.state === "running"),
-    run = runs.find((r) => r.id === prefs.selected);
+    run: Run | undefined = resolveDataset(
+      runs.filter((r) => r.id !== invalid),
+      prefs.selected,
+    );
+  const recordings = runs.filter((r) => r.state === "recorded" && r.digest);
+  const usingArchive = page === 7 && archive;
   const live = active?.kind === "simulate" ? active : undefined;
   const target = live || runs.find((r) => r.id === pending) || run;
   useEffect(() => {
@@ -119,9 +119,22 @@ function App() {
     if (run?.digest)
       api("snapshot/" + run.id)
         .then((s) => {
-          if (valid && s.digest === run.digest) set(s);
+          if (!valid) return;
+          if (s.digest !== run.digest || s.id !== run.id)
+            throw Error("Snapshot mismatch");
+          set(s);
         })
-        .catch(() => valid && warn("Snapshot unavailable or invalid"))
+        .catch((e) => {
+          if (!valid) return;
+          if (
+            run.id !== "agents" &&
+            (e.status === 409 || e.message === "Snapshot mismatch") &&
+            recordings.some((r) => r.id === "agents")
+          ) {
+            rejectDataset(run.id);
+            warn("Saved dataset unavailable. Showing AI Agents.");
+          } else warn("Snapshot unavailable or invalid");
+        })
         .finally(() => valid && busy(false));
     return () => {
       valid = false;
@@ -142,16 +155,17 @@ function App() {
     return mutate("preferences", { ...prefs, ...changes });
   }
   function select(id: string) {
+    rejectDataset(undefined);
     show(false);
     setBook("Combined");
     inspect(undefined);
     if (!active) stop("");
-    update({ selected: id });
+    return update({ selected: id });
   }
   async function start(kind: string) {
     const result = await mutate("start", { kind });
     if (result) {
-      select(result.id);
+      await select(result.id);
       go(kind === "learn" ? 7 : 0);
     }
   }
@@ -200,32 +214,67 @@ function App() {
     link,
     setLink,
   };
-  const picker = (
-    <section>
-      <div className="line">
-        <h2>Recorded experiments</h2>
-        <History color="#54A5FF" />
-      </div>
+  const library = (
+    <section className="library">
+      <h2>Recorded experiments</h2>
       <p>
-        Select a historical synthetic report or explicitly start a new isolated
-        run.
+        Historical synthetic datasets · Open a recording to inspect its
+        evidence.
       </p>
-      <div className="tiles">
-        {runs.map((r) => (
-          <button key={r.id} className="agent" onClick={() => select(r.id)}>
-            <div className="line">
-              <Database size={18} />
-              <ChevronRight size={16} />
-            </div>
-            <b>{names[r.kind]}</b>
-            <small>
-              {r.state} · {r.id.slice(0, 9)}
-            </small>
-          </button>
-        ))}
-      </div>
-      {!runs.length && (
-        <Empty>No recordings. Use the documented record command.</Empty>
+      {recordings.map((r) => (
+        <button
+          key={r.id}
+          className="archiveEntry"
+          onClick={() => {
+            select(r.id);
+            go(
+              (
+                {
+                  learn: 7,
+                  risk: 6,
+                  portfolio: 3,
+                  replay: 2,
+                  "market-data": 2,
+                  agents: 1,
+                  simulate: 0,
+                } as Row
+              )[r.kind],
+            );
+          }}
+        >
+          <Database size={16} /> <b>{names[r.kind]}</b>
+          <small>{r.id === run?.id ? "Selected" : "Open"}</small>
+          <ChevronRight size={16} />
+        </button>
+      ))}
+      {!recordings.length && (
+        <Empty>
+          No recordings installed. Run the documented record command.
+        </Empty>
+      )}
+      {runs.some((r) => r.state !== "recorded") && (
+        <>
+          <h3>Local runs</h3>
+          {runs
+            .filter((r) => r.state !== "recorded")
+            .map((r) => (
+              <button
+                key={r.id}
+                className="archiveEntry"
+                onClick={() => {
+                  if (r.digest || r.state === "running") {
+                    select(r.id);
+                    go(r.kind === "learn" ? 7 : 0);
+                  } else inspect(r);
+                }}
+              >
+                <Clock size={16} /> {names[r.kind]} ·{" "}
+                {date(r.created, prefs.zone)}
+                <small>{r.state}</small>
+                <ChevronRight size={16} />
+              </button>
+            ))}
+        </>
       )}
     </section>
   );
@@ -325,44 +374,37 @@ function App() {
             <div className="row tools">
               <select
                 aria-label="Selected experiment"
+                title="Dataset · synthetic recordings"
                 value={run?.id || ""}
                 onChange={(e) => select(e.target.value)}
               >
-                <option value="">Experiments</option>
-                {runs.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {narrow
-                      ? (
-                          {
-                            replay: "Replay",
-                            "market-data": "Market",
-                            risk: "Risk",
-                            agents: "Agents",
-                            portfolio: "Portfolio",
-                            simulate: "Sim",
-                            learn: "Lab",
-                          } as Row
-                        )[r.kind]
-                      : names[r.kind]}
-                    {r.state === "recorded"
-                      ? narrow
-                        ? ""
-                        : " · Recording"
-                      : " · " + r.id.slice(0, narrow ? 4 : 7)}
-                  </option>
-                ))}
+                {!run && <option value="">No dataset</option>}
+                <optgroup label="Synthetic recordings">
+                  {recordings.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {names[r.kind]}
+                    </option>
+                  ))}
+                </optgroup>
+                {run && run.state !== "recorded" && (
+                  <optgroup label="Local run">
+                    <option value={run.id}>{names[run.kind]} · Run</option>
+                  </optgroup>
+                )}
               </select>
-              <small>
+              <small className="state">
                 {bad
                   ? "Disconnected"
                   : active
-                    ? "Running · " + active.id.slice(0, 5)
+                    ? "Running"
                     : run?.state === "recorded"
                       ? "Historical"
                       : run?.state || "Idle"}{" "}
                 · Session {visible?.session || "unknown"}
                 <br />
-                {prefs.zone} · {visible ? "Historical data" : "No current feed"}
+                <span>
+                  {prefs.zone} · {visible ? "Synthetic" : "No live feed"}
+                </span>
               </small>
               <button
                 className="primary"
@@ -407,37 +449,49 @@ function App() {
             <div className="line heading">
               <div>
                 <h1>{pages[page] || "Add Funds"}</h1>
-                <small>
-                  {visible ? (
-                    <>
-                      {names[visible.kind]} ·{" "}
-                      {visible.at
-                        ? date(visible.at, prefs.zone)
-                        : "Recorded evidence"}{" "}
-                      ·{" "}
-                      <button className="link" onClick={() => inspect(run)}>
-                        Source {run?.source?.slice(0, 8)} ↗
-                      </button>
-                    </>
-                  ) : (
-                    "Synthetic research workspace"
-                  )}
-                </small>
+                {!independent && !usingArchive && (
+                  <small>
+                    {visible ? (
+                      <>
+                        {names[visible.kind]} ·{" "}
+                        {visible.at
+                          ? date(visible.at, prefs.zone)
+                          : "Recorded evidence"}{" "}
+                        ·{" "}
+                        <button className="link" onClick={() => inspect(run)}>
+                          View source ↗
+                        </button>
+                      </>
+                    ) : (
+                      "Synthetic research workspace"
+                    )}
+                  </small>
+                )}
               </div>
-              <div className="row">
-                <button onClick={() => show(!chooser)}>
-                  <History size={16} /> Experiments
-                </button>
-                <button
-                  disabled={bad || !!active || !catalog}
-                  onClick={() => start(page === 7 ? "learn" : "simulate")}
-                >
-                  <Play size={14} />{" "}
-                  {page === 7 ? "Run research" : "Start simulation"}
-                </button>
-              </div>
+              {page === 7 && (
+                <div className="row labActions">
+                  <button aria-pressed={archive} onClick={() => show(!archive)}>
+                    <History size={16} />
+                    {archive ? "Research results" : "Recorded experiments"}
+                  </button>
+                  <button
+                    disabled={bad || !!active || !catalog}
+                    onClick={() => start("simulate")}
+                  >
+                    <Play size={14} />
+                    Start simulation
+                  </button>
+                  <button
+                    disabled={bad || !!active || !catalog}
+                    onClick={() => start("learn")}
+                  >
+                    <FlaskConical size={15} />
+                    Run research
+                  </button>
+                </div>
+              )}
             </div>
-            {quality && (
+            {quality && !independent && !usingArchive && (
               <p className="warn">
                 Historical data gap · Review pending mark problems in Risk
                 Center.
@@ -447,17 +501,20 @@ function App() {
               <Empty>
                 {bad ? "Cannot reach local API" : "Loading workspace"}
               </Empty>
-            ) : chooser ? (
-              picker
+            ) : usingArchive ? (
+              library
             ) : independent ? (
               reports[page]
-            ) : loading ? (
+            ) : loading || (run?.digest && snap?.id !== run.id && !error) ? (
               <Empty>Loading snapshot</Empty>
             ) : !visible ? (
               run ? (
                 <Empty>{run.state} · No complete snapshot available</Empty>
               ) : (
-                picker
+                <Empty>
+                  No dataset installed. Open Learning Lab to review
+                  availability.
+                </Empty>
               )
             ) : (
               <div className="stack" key={visible.id}>

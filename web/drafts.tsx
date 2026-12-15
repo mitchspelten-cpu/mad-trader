@@ -275,7 +275,7 @@ export function Ask() {
   );
 }
 export function Settings() {
-  const { prefs, update } = useApp();
+  const { prefs, update, run, names } = useApp();
   return (
     <>
       <section>
@@ -320,7 +320,7 @@ export function Settings() {
             </label>
           ))}
         </div>
-        <p>Selected experiment · {prefs.selected || "None"}</p>
+        <p>Dataset · {run ? names[run.kind] : "Unavailable"}</p>
       </section>
       <section>
         <h2>Operational settings · Planned</h2>

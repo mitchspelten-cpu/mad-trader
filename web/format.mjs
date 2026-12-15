@@ -79,3 +79,11 @@ export function details(row, g) {
       : {}),
   };
 }
+/** Never let a stale preference hide all recorded data or start work. */
+export function resolveDataset(runs, selected) {
+  const prior = runs.find(
+    (r) => r.id === selected && (r.digest || r.state === "running"),
+  );
+  const archived = runs.filter((r) => r.state === "recorded" && r.digest);
+  return prior ?? archived.find((r) => r.id === "agents") ?? archived[0];
+}

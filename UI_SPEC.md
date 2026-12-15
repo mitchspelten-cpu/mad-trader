@@ -22,7 +22,7 @@ Show **MAD Trader** and **Mitch' Automatic Day Trader** in the expanded rail. Re
 | Executive Orders | `/instructions` | Review structured terms, funding matches, confirmations, risk outcomes and history |
 | Settings | `/settings` | Manage the preferences in section 14 of the [scope](PRODUCT_SCOPE_EXTENSION.md) |
 
-The header shows **Offline simulation**, selected experiment, run status, market session with timezone, last data age, connection state and **Emergency stop** on every destination. Use “Synthetic replay” for fixture runs. Never offer a live-mode switch. Include mode and experiment in exports and evidence views. Historical playback time and current connection time have separate labels.
+The header shows **Offline simulation**, a compact selector with complete dataset names, historical or running status, the recorded session, reporting timezone, synthetic provenance, Add Funds and **Emergency stop**. A future reconciled account requires its own distinct source category. Current recordings use dated valuations rather than a live freshness indicator. Use “Synthetic replay” for fixture runs. Never offer a live-mode switch. Include mode and experiment in exports and evidence views. Historical playback time and current connection time have separate labels.
 
 Selecting an experiment refreshes all panels as one snapshot. Clear incompatible selections and expose loading until snapshot identifiers agree. Navigation preserves experiment, portfolio, range and comparison in the URL. No sensitive payloads in URLs. Back restores filters, scroll position and focus.
 
@@ -124,3 +124,7 @@ See the [application guide](TASK_009_REPORT.md) for implemented scope and limits
 Add Funds opens from the header, Capital Management, Ask MAD and Executive Orders. Choose the offline demo, currency, amount, purpose and expiry, then review and save a local draft. From a saved future-deposit instruction the wizard carries the instruction ID. Display unavailable methods and disabled handoff with the disconnected explanation. Do not mark the draft as a deposit. A future verified official broker environment handles authentication and payment. Display pending, unmatched and settled events only from authoritative records.
 
 Productivity periods use Europe/Amsterdam by default. Calendar uses today's local date. Simulation uses the final valuation date. Rolling day ranges include that local date. Calendar periods run from their opening through that date, weeks begin Monday and custom end dates are exclusive. Show no observations or unavailable metrics with a reason where the selected source cannot support them.
+
+## Task 009.1 | Dataset navigation
+
+Open Mission Control at the root. Restore a valid selection across routes and reloads, defaulting to AI Agents when no valid selection exists. A saved historical result never starts a worker. Changing the header dataset preserves the page and independent drafts. Only Learning Lab contains the Recorded experiments subsection, Run research and Start simulation. Keep all seven archive names in full. An empty catalog shows an installation hint. Prioritize equity, net return, available and invested cash, four books, productivity and linked evidence. Retain the stop and historical context at compact widths.

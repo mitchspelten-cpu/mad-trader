@@ -117,6 +117,17 @@ export function Chart({
           )}
         </>
       )}
+      {!mini && !pct && !val.includes(null) && (
+        <>
+          <defs>
+            <linearGradient id="equity-tint" x1="0" x2="0" y1="0" y2="1">
+              <stop stopColor={color} stopOpacity=".14" />
+              <stop offset="1" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={path(val) + " L600,170 L0,170 Z"} fill="url(#equity-tint)" />
+        </>
+      )}
       <path
         d={path(val)}
         fill="none"
@@ -448,7 +459,10 @@ export function Equity({ portfolio = false }: { portfolio?: boolean }) {
                     <strong className="big">
                       {b.equity ?? "Unavailable"} <span>USD</span>
                     </strong>
-                    <b className={tone(b.change)}>{signed(b.change)}%</b>
+                    <b className={tone(b.change)}>
+                      {signed(b.change)}
+                      {b.change != null ? "%" : ""} <small>net return</small>
+                    </b>
                   </div>
                 </div>
                 <button onClick={() => inspect(b)}>
@@ -457,13 +471,13 @@ export function Equity({ portfolio = false }: { portfolio?: boolean }) {
               </div>
               <small>
                 {selected === "Combined"
-                  ? "Sum of four independent simulations"
+                  ? "Sum of four independent synthetic portfolios"
                   : "One independent simulation"}{" "}
                 · Start {b.start} USD
               </small>
               <Chart name={selected} key={selected + prefs.chart} />
             </section>
-            <section>
+            <section className="balances">
               <div className="line">
                 <h2>Capital summary</h2>
                 <ChartNoAxesCombined color="#54A5FF" />
