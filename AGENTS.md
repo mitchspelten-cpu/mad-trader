@@ -2,7 +2,9 @@
 
 ## Current authorization
 
-Task 007 was approved at `9276437375a0b48a51c355d95047ba95edb2276b`. Task 008 authorizes bounded offline research, intelligence hardening, synthetic validation, operator approval contracts, tests, documentation and a local commit on `task-008-strategy-learning`. Do not push, merge or start Task 009 without approval.
+Task 008.1 authorizes publication of the exact offline baseline `7c847c13013a848e9632450136ec48b70d0ce0cb` and the separate documentation branch `product-scope-extension`. See the [owner-approved scope](PRODUCT_SCOPE_EXTENSION.md) and [phase gates](ROADMAP.md). Await independent review. No merge or Task 009 implementation is authorized.
+
+Treat future operating modes and example instructions as requirements only. Keep the four hypothetical research portfolios separate from any account. Research, recommendations and owner confirmation cannot grant risk authority. Never initiate a bank transfer. External services, broker connectivity, unattended operation and real capital each need explicit approval.
 
 Keep all providers offline. Preserve raw records and sealed dataset releases. Filter by availability before selecting revisions, membership or adjustments. Never interpolate gaps or assume unknown sessions are open. Do not implement real orders, broker connections, external feeds, hosted models, automatic optimization or a frontend.
 

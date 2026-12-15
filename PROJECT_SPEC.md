@@ -1,12 +1,26 @@
 # Mitch' Automatic Day Trader (MAD Trader)
 
-Task 002 • Offline foundation approved • Later workflows remain proposals
+Task 008.1 · Offline baseline through Task 008 · Future product direction approved
 
-## Purpose and scope
+## Owner mandate
+
+MAD Trader will monitor markets and manage investments within owner-defined permissions. Optimize for evidence, risk discipline and net outcomes. Abstention, holding and retaining cash are valid. The owner controls capital, strategy permissions, investment horizons and emergency intervention. Only the owner funds the account through the broker.
+
+The [product scope extension](PRODUCT_SCOPE_EXTENSION.md) specifies future requirements. The [roadmap](ROADMAP.md) places the interactive offline application first. Implementation of each phase requires separate approval. The existing [Learning Lab](TASK_008_REPORT.md) provides synthetic evidence only.
+
+| Future workflow | Acceptance evidence |
+|---|---|
+| Supervise autonomous operation | Mission Control shows the environment, operating state, productivity and evidence for each decision. Protective actions and the stop remain independent of model latency. |
+| Allocate a unified account | Reconcile settled funds and external flows once. Aggregate sleeves without duplicating cash or positions. Never add research balances to an account. |
+| Manage positions across horizons | Each holding has a policy. Test overnight gaps and corporate actions separately. Reinvest only settled net dividends with authorization. |
+| Research a security | Ask MAD resolves listing identity and presents sourced, timestamped evidence. Research alone cannot submit orders. |
+| Direct an investment | Bind confirmation to exact terms, matched funding and management permissions. Expiry, eligibility, cost ceilings, vetoes and the stop remain binding. |
+
+## Offline research scope
 
 Give a researcher a reproducible answer to a practical question. Under identical market information, capital and execution costs, how do three strategies perform independently and after challenging one another? Every result should be traceable from an observed event to a decision and its simulated cash impact.
 
-**Verified starting point.** The [repository audit](REPOSITORY_AUDIT.md) describes eleven command-line skills. The capabilities below are requirements for a future standalone platform.
+**Verified starting point.** The [repository audit](REPOSITORY_AUDIT.md) describes eleven command-line skills. Use the task reports to distinguish implemented offline workflows from planned capabilities.
 
 ## Task 002 owner decisions
 

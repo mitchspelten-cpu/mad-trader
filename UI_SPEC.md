@@ -1,6 +1,6 @@
 # MAD Trader | Mission Control and navigation
 
-Task 002.1 · Interaction specification v1 · Future interface
+Task 008.1 · Interaction specification v2 · Future interface
 
 Use [MAD Trader design tokens](DESIGN_SYSTEM.md). The approved image was unavailable. Screen proportions and interactions below are proposed from the written requirements. No frontend or live capability is included. The [offline foundation](TASK_002_REPORT.md) supplies synthetic bars and starting values only. Its events cannot establish controller health, account performance or service availability.
 
@@ -13,16 +13,32 @@ Show **MAD Trader** and **Mitch' Automatic Day Trader** in the expanded rail. Re
 | Mission Control | `/mission-control` | Inspect aggregate results, risk and recent evidence |
 | AI Agents | `/agents` | Compare independent recommendations, critiques, revisions and Consensus |
 | Trading Floor | `/trading-floor` | Explore synthetic watchlists, candidate signals and simulated order history |
+| Portfolio | `/portfolio` | Inspect independent research books or a separately reconciled account with allocations and positions |
+| Capital Management | `/capital` | Trace cash flows, settlement, funding intents, reservations and sleeve limits |
+| Dividend Center | `/dividends` | Follow entitlement through net receipt, reinvestment and residual cash |
 | Risk Center | `/risk` | Review controller evidence, vetoes, limits, stop receipts and reconciliation |
-| Portfolio | `/portfolio` | Inspect equity, allocation, positions and simulated postings by portfolio |
 | Learning Lab | `/learning-lab` | Compare frozen experiments, benchmarks, holdouts and candidate versions |
-| Settings | `/settings` | Configure future experiments, display preferences and approved profiles |
+| Ask MAD | `/ask` | Resolve a listing, inspect sources and agent views, watch or request a proposal |
+| Executive Orders | `/instructions` | Review structured terms, funding matches, confirmations, risk outcomes and history |
+| Settings | `/settings` | Manage the preferences in section 14 of the [scope](PRODUCT_SCOPE_EXTENSION.md) |
 
-The header shows **Simulation only**, selected experiment, run status, market session with timezone, last data age, connection state and **Emergency stop** on every destination. Use “Synthetic replay” for fixture runs. Never offer a live-mode switch. Include mode and experiment in exports and evidence views. Historical playback time and current connection time have separate labels.
+The header shows **Offline simulation**, selected experiment, run status, market session with timezone, last data age, connection state and **Emergency stop** on every destination. Use “Synthetic replay” for fixture runs. Never offer a live-mode switch. Include mode and experiment in exports and evidence views. Historical playback time and current connection time have separate labels.
 
 Selecting an experiment refreshes all panels as one snapshot. Clear incompatible selections and expose loading until snapshot identifiers agree. Navigation preserves experiment, portfolio, range and comparison in the URL. No sensitive payloads in URLs. Back restores filters, scroll position and focus.
 
-## Mission Control layout
+## Extended Mission Control
+
+Keep the blue, green and charcoal palette, readable typography, keyboard access and responsive rail. Persist the environment on every screen. Future Paper trading and any separately authorized environment require distinct labels. Show session and operating state independently using section 2 of the [scope](PRODUCT_SCOPE_EXTENSION.md). A market closure cannot hide a halt or reconciliation warning. Label unimplemented controls Planned and missing data Unavailable. Never invent zero activity, a successful stop receipt or healthy status.
+
+Show total value, available and reserved cash, invested capital, total net return, realized and unrealized P&L, equity history and cash-flow-adjusted performance. Include agent comparisons, positions, recent transactions, incoming deposits, dividend income, risk, outstanding Executive Orders and ongoing research. Keep emergency stop accessible throughout. Combined research equity below is a synthetic comparison only. An account view must use its single authoritative balance.
+
+### Permanent Trading Productivity panel
+
+Implement every period, filter, metric and drill-down in section 3 of the [scope](PRODUCT_SCOPE_EXTENSION.md). Show the reporting timezone, start and exclusive end of the selected interval. Distinguish rolling windows from calendar periods. Apply filters consistently to summaries and evidence, keeping environments separate. Count distinct decision, order, fill and closed-trade IDs at their own event times. For example, one decision with one partially filled order and two fills counts as one decision, one order and two fills. Derive closures from the ledger. Show the win-rate denominator or an unavailable state if undefined. Avoid activity targets.
+
+Open an evidence view from each metric with the instrument, timestamps, responsible party, original recommendation and sources, veto or permit, entry and exit, quantity, fees, duration and realized outcome. Research can open an instruction draft only. Review exact terms, costs, horizon, protective policy, expiry and funding before any separate confirmation. Keep unsupported actions disabled.
+
+## Offline Mission Control layout
 
 | Desktop row | Main area | Secondary area |
 |---|---|---|

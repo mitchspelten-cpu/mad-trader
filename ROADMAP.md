@@ -1,32 +1,34 @@
 # MAD Trader development roadmap
 
-**Review gate.** Task 007 was reviewed. Task 008 covers bounded synthetic research and independent validation. Further implementation requires separate approval.
+**Current gate.** Task 008.1 publishes the reviewed offline baseline and [extended requirements](PRODUCT_SCOPE_EXTENSION.md). Await independent review and separate authorization before Task 009. Each subsequent task needs its own approval.
+
+## Task 009 | Interactive Application & API
+
+Build the React and TypeScript application and typed backend API over recorded offline data. Follow the [visual system](DESIGN_SYSTEM.md) and [eleven destinations](UI_SPEC.md). Deliver Mission Control with period-filtered Trading Productivity, portfolio and transaction evidence, agent analysis and debate, Risk Center and Learning Lab. Include Capital Management, Dividend Center, Ask MAD, Executive Orders and Settings. Verify that missing capabilities display explicit planned or unavailable states and that synthetic data remains clearly labeled.
+
+## Task 010 | Autonomous Portfolio Management & AI Integration
+
+Prepare isolated server workers and scheduling, model interfaces, research orchestration, fundamental and news contracts, operator authentication and resource limits. Design and test the unified account, sleeves, allocation, position policies, reinvestment and Executive Orders together offline. Demonstrate resilience under failure. External services and unattended deployment need separate approval.
+
+## Task 011 | Broker Integration & Paper Trading
+
+Verify broker capabilities, account eligibility and instrument support before integrating an Alpaca paper adapter behind a broker-independent interface. Require separate approval for connections and market data. Isolate credentials and reconcile deposits, withdrawals, settlement, positions, dividend events, orders and fills. Test capital deployment, reinvestment and confirmed instructions against supported paper features. Mark unsupported capabilities explicitly. Live trading remains prohibited.
+
+## Task 012 | End-to-end Validation & Production Readiness
+
+Require larger independent datasets, longer held-out tests across instruments and horizons, sizing isolation, realistic costs and liquidity, multi-session and overnight validation. Verify operator identity, authorization, security, recovery, restart, reconciliation and emergency stops. Define explicit readiness criteria and assess costs and paper results against them. Success establishes neither profitability nor authority to use actual funds.
+
+## Task 001 | Repository audit and foundation
+
+Retain the [audit](REPOSITORY_AUDIT.md), original attribution, safety boundaries and [cost assumptions](COST_ESTIMATE.md). Earlier estimates predate the extended scope.
 
 ## Task 008 | Review gate
 
-Review the [research report](TASK_008_REPORT.md), version bindings, held-out consumption, benchmark assumptions and separation of acceptance fixtures. The reviewed baseline remains in place. Consider a separately authorized Task 009 for independent scenario replication, larger samples and stronger operator controls.
+Review the [research report](TASK_008_REPORT.md), version bindings, held-out consumption, benchmark assumptions and separation of acceptance fixtures. The reviewed baseline remains in place. Independent replication and stronger operator controls are mandatory validation work for Task 012. Task 009 prioritizes the interactive application.
 
 ## Task 007 | Review gate
 
 Review the [matched experiment](TASK_007_REPORT.md), entry cost changes, protective reconciliation, interrupted-process handling and evidence boundaries. No optimization, live access or model service is authorized.
-
-## Planning assumptions
-
-One experienced full-time engineer, a single operator, permitted historical inputs and a local development machine. Ranges are person-weeks of engineering including tests and documentation. They exclude procurement, review delays and time waiting for market sessions. No phase authorizes live trading.
-
-| Phase | Effort | Deliverable and exit evidence |
-|---|---:|---|
-| 0. Review | Current task | Accept or revise scope, safety boundaries, data assumptions and [cost scenarios](COST_ESTIMATE.md). Record open decisions. |
-| 1. Offline foundation | 1-2 | Task 002 below. Legacy tests and deterministic contract checks pass without network access. |
-| 2. Point-in-time data | 2-3 | Calendar, stock and ETF fixtures, immutable manifests, normalized bars, corporate actions and adapter tests. Future data cannot change earlier features or rankings. |
-| 3. Risk, ledger and simulation | 3-5 | One baseline strategy through independent veto, reservation, modeled execution and accounting. Demonstrate emergency stop, duplicate handling, crash recovery and identical replay. |
-| 4. Comparative research | 2-4 | Extract scanner, entry, exit and sizing functions. Compare three independent strategies and consensus with matched capital, walk-forward tests, adverse fills and locked holdout. |
-| 5. News and controlled learning | 2-3 | Timestamped news, sentiment evaluation, bounded critiques, model replay and cost meter. Candidate changes remain offline until human approval. Test hostile text and model failure. |
-| 6. API and dashboard | 2-4 | Implement the versioned contracts, run controls, comparison views, decision drill-down and stop workflow. Verify permissions, accessibility and event reconnection. |
-| 7. Server readiness | 2-3 | Supervised worker, backups, restore, monitoring and isolated deployment. Pass failure drills and an unattended simulation soak test. |
-| 8. Optional Alpaca paper | 2-4 | After separate authorization, qualify data and test a paper-only adapter, partial fills, reconnects and reconciliation. Document differences from local simulation before continued use. |
-
-**Complexity estimate.** A first trustworthy local vertical slice through phase 3 takes 6-10 person-weeks. Phases 1-7 total 14-24. Including optional paper integration gives **16-28 person-weeks**. Highest uncertainty lies in historical data quality, fill fidelity, concurrent accounting and remote recovery. Re-estimate after phase 3. Backtest performance is never a substitute for passing safety tests.
 
 ## Task 002 | Offline contracts and regression baseline
 
@@ -55,4 +57,4 @@ The [execution report](TASK_006_REPORT.md) covers atomic handoff, bounded fills,
 
 ## Decisions before expansion
 
-Before real historical ingestion select data rights and history depth. Before phase 3 approve simulation limits and emergency behavior. Before phase 4 freeze benchmarks and evaluation rules. Before external services agree on cost ceilings and privacy. Before hosting complete the [security checklist](SECURITY.md) and test restore and reset.
+Confirm data licensing, privacy, cost ceilings and operator permissions before approving services. Before hosting, complete the [security checklist](SECURITY.md) and test restore and stop persistence. Any future use of actual investment funds requires a separate owner decision and explicit authorization.

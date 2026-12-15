@@ -2,6 +2,16 @@
 
 **Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 008 implement offline replay, synthetic data, controlled accounting, deterministic authorization, simulated execution, offline strategy research and independent validation. Deployment remains a proposal.
 
+## Future account and control boundaries
+
+The [scope extension](PRODUCT_SCOPE_EXTENSION.md) describes planned interfaces. Task 009 reads versioned offline snapshots through a typed API. Preserve event IDs, availability times, environment, provenance and currency through aggregation and evidence views. Separate scheduled surveillance and slower research workers from deterministic risk, protective execution and emergency-stop handling. Model failure must never block the safety path. Surface both market session and operating state with the reason and time of the last verified transition.
+
+Keep four research books isolated. A future adapter reconciles one authoritative account per environment using broker transaction IDs. Track pending, settled, earmarked, reserved and invested amounts without overlapping claims. Resolve a confirmed funding intent against a uniquely matched settled deposit before making uncommitted funds available to the allocator. Apply matching and reservations atomically. Quarantine ambiguous, short or late matches for reconciliation. Deduplicate retries and corrections. External flows stay separate from investment returns.
+
+The allocator arbitrates across proposals, owner instructions, cash reserves and sleeves. It may keep cash. Count dividend income once on the accounting path and make only settled proceeds eligible for reinvestment. Carry the position horizon, management permissions and agreed protection through every exit. All order sources require fresh independent authorization. Neither a sleeve nor Consensus creates buying power.
+
+Open decisions include API snapshot and pagination contracts, calendar boundaries and trade attribution, conversion and rounding policies, deposit matching tolerances, overlapping position policies, sector data quality and adapter capability discovery. Require evidence before claiming any broker support.
+
 ## Task 008 | Research and operator controls
 
 The [Learning Lab report](TASK_008_REPORT.md) defines partitions, bounds, benchmarks, outcomes and configuration hashes. The research controller accepts a new directory, never an existing trading connection. Each evaluation creates a dedicated ledger and uses the ordinary agent, risk, account, execution and stop interfaces. A candidate's strategy version is sealed at registration. Model requests expose only bounded evidence and the candidate's own verified equity, allocation parameters and quantity step.

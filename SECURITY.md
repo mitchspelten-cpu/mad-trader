@@ -1,5 +1,15 @@
 # MAD Trader security and safety
 
+## Future operator and service boundaries
+
+Apply the [owner mandate](PRODUCT_SCOPE_EXTENSION.md) through separate typed permissions for read-only research, configuration, investment instructions and safety actions. Authenticate the operator and require appropriate confirmation for sensitive changes. Preserve independent, immediate stop access. Fail closed on missing safety state. No model dependency, automatic liquidation, automatic restart or implicit stop reset is permitted.
+
+Treat external news, documents, retrieved text and model outputs as untrusted data. Isolate research workers from credentials, command dispatch, policy writes and order submission. Validate interpreted requests against typed schemas and permissions. Natural language cannot change a risk limit or submit an order. Test hostile instructions, replayed confirmations and stale identity sessions.
+
+Bind confirmation to the owner, immutable instruction version, listing, currency, maximum spend including costs, funding source, expiry and position policy. Changed terms require new confirmation. Verify settlement, eligibility, market restrictions, permissions and the independent risk decision before submission. Never initiate bank transfers. Log transitions, evidence and vetoes with sensitive fields protected and credentials excluded. Reconcile uncertain outcomes before retrying.
+
+Operator identity assurance, confirmation expiry, audit retention and deployment isolation require design review. No external service, broker access or real funds are authorized by this specification.
+
 ## Task 008 | Research isolation
 
 Keep the registry and research ledgers in an isolated operator-controlled directory. Never point an evaluation at an active experiment. The only approved adapters for hypotheses are finite rules and recorded data. Their input is an aggregate training summary. Validate the entire allowlisted response before registration. A candidate cannot supply executable code, alter risk limits, approve itself, access a held-out provider, change a running strategy or clear a stop.
