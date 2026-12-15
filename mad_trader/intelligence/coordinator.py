@@ -6,10 +6,10 @@ from threading import Thread
 
 from ..accounting.model import Scope, encode, sha
 from ..domain import Portfolio, require
-from ..market.calendar import NEW_YORK
+from ..market.calendar import Day, NEW_YORK
 from .debate import coordinate, review
 from .features import observe
-from .providers import Deterministic, Recorded, Reply, decode
+from .providers import Deterministic, Failure, Recorded, Reply, decode
 from .strategy import AGENTS, INSTRUCTIONS, Account, Request, decide, proposal
 
 
@@ -26,9 +26,13 @@ class Settings:
 
 
 class Coordinator:
-    def __init__(self, engine, settings=Settings()):
+    def __init__(self, engine, settings=Settings(), *, candidate=None):
         self.engine, self.settings = engine, settings
         self.config = sha(encode([asdict(settings), INSTRUCTIONS, "debate.1", "strategy.1", "features.1"]))
+
+        self.candidate = candidate
+        if candidate is not None:
+            self.config = sha(encode([self.config, candidate.key]))
 
     def capture(self, symbol, clock):
         at = clock.now
@@ -37,7 +41,17 @@ class Coordinator:
             run, _ = self.engine._load(db)
             if run.generation or run.last_tick != at:
                 return None
+            selected = self.candidate.version if self.candidate is not None else None
+            require(run.rows[0]["binding"].get("research_version") == selected,
+                    "cannot change an initialized strategy")
             session = provider.calendar.session(at.astimezone(NEW_YORK).date())
+            status = provider.calendar.status(at)
+            if (session.kind not in (Day.REGULAR, Day.EARLY) or status != "open"
+                    or symbol not in {l.instrument_id for l in provider.discover(at, at)}):
+                reason = "unknown" if session.kind is Day.UNKNOWN else (
+                    "closed" if status != "open" else "unsupported")
+                run.append(at, "analysis_skipped", reason=reason, instrument=symbol)
+                return None
             index = (at - session.bounds[0]) // timedelta(minutes=5)
             if index % self.settings.cadence:
                 return None
@@ -49,7 +63,16 @@ class Coordinator:
             for p in Portfolio:
                 state, _ = self.engine.ledger._verified(db, Scope(run.run, p))
                 account = Account(str(state.available), str(state.quantity(symbol) - state.sell_reserved(symbol)))
-                requests[p.value] = Request(run.run, p.value, evidence, account)
+                request = Request(run.run, p.value, evidence, account)
+                if self.candidate is not None and self.candidate.agent == p.value:
+                    from ..accounting.valuation import mark_state
+                    from ..learning.candidates import ResearchRequest
+                    equity = mark_state(state, provider, at).equity
+                    request = ResearchRequest(run.run, p.value, evidence, account,
+                                              str(equity) if equity is not None else None,
+                                              self.engine.model.step, self.candidate.parameters,
+                                              self.candidate.version)
+                requests[p.value] = request
             previous = [r for r in run.rows if r["status"] == "dispatch"]
             require(all(r["config"] == self.config for r in previous), "settings changed")
             calls = self.settings.calls - sum(r["calls"] for r in previous)
@@ -130,7 +153,10 @@ class Coordinator:
                     reason = "timeout"
                 else:
                     used += 1
-                    if reply is not None:
+                    if type(reply) is Failure and identity == Recorded.identity:
+                        latency[agent] = reply.seconds
+                        reason = reply.reason
+                    elif reply is not None:
                         try:
                             require(type(reply) is Reply and type(reply.seconds) is int and 0 <= reply.seconds <= 86400
                                     and type(reply.body) is str and len(reply.body) <= 4096,
@@ -159,6 +185,9 @@ class Coordinator:
             consensus, poll = decide(requests["consensus"], "ABSTAIN", "late"), None
         else:
             consensus, poll = coordinate(requests["consensus"], requests, final, now)
+        if hasattr(requests["consensus"], "parameters"):
+            from ..learning.candidates import revise
+            consensus = revise(requests["consensus"], consensus, poll)
         final["consensus"] = consensus
         with self.engine.ledger._transaction(True) as db:
             run, _ = self.engine._load(db)

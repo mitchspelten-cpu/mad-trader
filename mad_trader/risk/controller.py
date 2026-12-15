@@ -48,7 +48,7 @@ class RiskController:
                     "OPERATOR_RECONCILIATION_REQUIRED")
         return binding["execution"]
 
-    def start(self, clock, profiles=None, *, execution=None):
+    def start(self, clock, profiles=None, *, execution=None, research_version=None):
         from ..execution.model import Model
         require(execution is None or type(execution) is Model, "invalid execution model")
         require(not self.unconfirmed, "STOP_UNCONFIRMED")
@@ -59,9 +59,13 @@ class RiskController:
                 state, events = self._ledger._verified(db, Scope(self.experiment, portfolio))
                 require(events[-1].at <= at, "ledger ahead of clock")
                 opening_books[portfolio.value] = dict(sequence=state.sequence, digest=state.state_digest)
-            run = Run(db, self.experiment, defaults() if profiles is None else profiles, at,
-                      dict(market=self._provider.identity(), books=opening_books,
-                           execution=asdict(execution) if execution else None))
+            binding = dict(market=self._provider.identity(), books=opening_books,
+                           execution=asdict(execution) if execution else None)
+            if research_version is not None:
+                require(execution and identifier(research_version).startswith("strategy.2."),
+                        "invalid research version")
+                binding["research_version"] = research_version
+            run = Run(db, self.experiment, defaults() if profiles is None else profiles, at, binding)
         if execution:
             _ADMITTED[self._key] = (os.getpid(), run.rows[0]["at"])
         return run.rows[0]
@@ -252,6 +256,10 @@ class RiskController:
                 and 0 < quantity <= F(order["remaining"]) <= F(grant["quantity"])
                 and F(order["remaining"]) <= state.quantity(order["instrument"]),
                 "unbacked protective exit")
+
+    def interrupt(self):
+        """Voluntarily surrender process admission. Only a terminal halt remains available."""
+        _ADMITTED.pop(self._key, None)
 
     def halt(self, clock):
         try:

@@ -2,9 +2,9 @@
 
 ## Current authorization
 
-Task 006 was approved at `daa66b8b4f7d04de92f0b06d87c52a268548de9c`. Task 007 authorizes safety hardening, bounded features, offline deterministic and recorded agents, one cross-review round, independent Consensus, matched simulations, tests, documentation and a local commit on `task-007-multi-agent-intelligence`. Do not push, merge or start Task 008 without approval.
+Task 007 was approved at `9276437375a0b48a51c355d95047ba95edb2276b`. Task 008 authorizes bounded offline research, intelligence hardening, synthetic validation, operator approval contracts, tests, documentation and a local commit on `task-008-strategy-learning`. Do not push, merge or start Task 009 without approval.
 
-Keep all providers offline. Preserve raw records and sealed dataset releases. Filter by availability before selecting revisions, membership or adjustments. Never interpolate gaps or assume unknown sessions are open. Do not implement real orders, broker connections, external feeds, hosted models, optimization or a frontend.
+Keep all providers offline. Preserve raw records and sealed dataset releases. Filter by availability before selecting revisions, membership or adjustments. Never interpolate gaps or assume unknown sessions are open. Do not implement real orders, broker connections, external feeds, hosted models, automatic optimization or a frontend.
 
 Import trusted accounting fixtures only before risk registration. After registration the controller and its trusted simulated execution coordinator manage holds, releases, dry consumption and the stop on the ledger connection. Never pass a writer, policy editor, simulation clock control or consumption harness to a strategy or model. No bypass or reset is authorized. The legacy Authorization data class never grants permission. Never issue authority when the safety database cannot be verified.
 
@@ -22,6 +22,6 @@ Before editing, compare `pwd -P`, `realpath ~/Projects/mad-trader` and `git rev-
 
 ## Verification and reading order
 
-Use Python 3.12 from an external virtual environment with system timezone data for America/New_York. Run `python -B -m unittest discover -s tests` and the four [Task 005 commands](TASK_005_REPORT.md) plus `python -B -m mad_trader simulate` and `python -B -m mad_trader agents`. See [Task 002 setup](TASK_002_REPORT.md), [Task 003 results](TASK_003_REPORT.md) and [Task 004 accounting](TASK_004_REPORT.md). Keep the root allowlist explicit.
+Use Python 3.12 from an external virtual environment with system timezone data for America/New_York. Run `python -B -m unittest discover -s tests` and the four [Task 005 commands](TASK_005_REPORT.md) plus `python -B -m mad_trader simulate` and `python -B -m mad_trader agents` and `python -B -m mad_trader learn`. See [Task 002 setup](TASK_002_REPORT.md), [Task 003 results](TASK_003_REPORT.md) and [Task 004 accounting](TASK_004_REPORT.md). Keep the root allowlist explicit.
 
 Start with [the audit](REPOSITORY_AUDIT.md) and [product scope](PROJECT_SPEC.md). Follow [architecture](ARCHITECTURE.md), [security](SECURITY.md), [roadmap](ROADMAP.md) and [cost assumptions](COST_ESTIMATE.md). Treat future systems as proposals.

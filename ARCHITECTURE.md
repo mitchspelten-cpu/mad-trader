@@ -1,6 +1,14 @@
 # MAD Trader architecture proposal
 
-**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 007 implement offline replay, synthetic data, controlled accounting, deterministic authorization, simulated execution and offline strategy research. Deployment remains a proposal.
+**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 008 implement offline replay, synthetic data, controlled accounting, deterministic authorization, simulated execution, offline strategy research and independent validation. Deployment remains a proposal.
+
+## Task 008 | Research and operator controls
+
+The [Learning Lab report](TASK_008_REPORT.md) defines partitions, bounds, benchmarks, outcomes and configuration hashes. The research controller accepts a new directory, never an existing trading connection. Each evaluation creates a dedicated ledger and uses the ordinary agent, risk, account, execution and stop interfaces. A candidate's strategy version is sealed at registration. Model requests expose only bounded evidence and the candidate's own verified equity, allocation parameters and quantity step.
+
+A separate SQLite registry stores append-only research records. Reserve partition roles before evaluating training sessions. The hypothesis provider sees only training summaries. Select using validation results, commit the chosen version and consume all corresponding test seeds before generating test prices. Compute held-out metrics independently. Controlled synthetic lifecycle fixtures use a separate registry, seeds, scenarios and local operator designation.
+
+Review and activation are separate local operations. The operator binds a version, configuration and report to a decision. A fresh experiment receives that version only at initialization. A rollback is another fresh selection with a new ledger. Historical outcomes, account balances, trading permissions, risk policies and safety latches never transfer.
 
 ## Task 007 | Offline strategy research
 

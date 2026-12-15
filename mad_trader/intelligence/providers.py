@@ -25,7 +25,23 @@ class Deterministic:
     identity = "deterministic.1"
 
     def respond(self, request):
-        return Reply(encode(asdict(analyze(request))))
+        row = analyze(request)
+        if hasattr(request, "parameters"):
+            from ..learning.candidates import revise
+            row = revise(request, row)
+        return Reply(encode(asdict(row)))
+
+
+@dataclass(frozen=True)
+class Failure:
+    reason: str
+    seconds: int | None = None
+
+    def __post_init__(self):
+        require(self.reason in ("failure", "missing_response", "timeout", "budget", "invalid", "late"),
+                "unknown failure")
+        require(self.seconds is None or type(self.seconds) is int and 0 <= self.seconds <= 86400,
+                "invalid latency")
 
 
 class Recorded:

@@ -1,10 +1,14 @@
 # MAD Trader development roadmap
 
-**Review gate.** Task 006 was reviewed. Task 007 covers offline strategy experiments and execution safety. Further implementation requires separate approval.
+**Review gate.** Task 007 was reviewed. Task 008 covers bounded synthetic research and independent validation. Further implementation requires separate approval.
+
+## Task 008 | Review gate
+
+Review the [research report](TASK_008_REPORT.md), version bindings, held-out consumption, benchmark assumptions and separation of acceptance fixtures. The reviewed baseline remains in place. Consider a separately authorized Task 009 for independent scenario replication, larger samples and stronger operator controls.
 
 ## Task 007 | Review gate
 
-Review the [matched experiment](TASK_007_REPORT.md), entry cost changes, protective reconciliation, interrupted-process handling and evidence boundaries. Consider a separate Task 008 for independent scenario validation, walk-forward evaluation and operational recovery design. No optimization, live access or model service is authorized.
+Review the [matched experiment](TASK_007_REPORT.md), entry cost changes, protective reconciliation, interrupted-process handling and evidence boundaries. No optimization, live access or model service is authorized.
 
 ## Planning assumptions
 

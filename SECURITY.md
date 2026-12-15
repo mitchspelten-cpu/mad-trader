@@ -1,5 +1,13 @@
 # MAD Trader security and safety
 
+## Task 008 | Research isolation
+
+Keep the registry and research ledgers in an isolated operator-controlled directory. Never point an evaluation at an active experiment. The only approved adapters for hypotheses are finite rules and recorded data. Their input is an aggregate training summary. Validate the entire allowlisted response before registration. A candidate cannot supply executable code, alter risk limits, approve itself, access a held-out provider, change a running strategy or clear a stop.
+
+Local approval checks a capability held by trusted operator code. A designation is an audit label. It provides no independent identity authentication. Protect registry files with OS access controls. SQLite triggers and digests detect ordinary inconsistency but cannot resist unrestricted filesystem replacement. The disposable acceptance demonstration uses its own operator and a separate fixture registry. Do not treat its decisions as human approval for research candidates.
+
+A consumed test cannot be unspent after cancellation, interruption or an unfavorable result. Retain the selection registry and independent evidence. Regenerating a synthetic test with a different process or directory repeats that test and supplies no independent evidence. Any further tuning needs a new, independently seeded holdout.
+
 ## Task 007 | Interrupted runs and untrusted decisions
 
 A running executable experiment requires volatile admission in the registering process. If that process exits, a fresh process must refuse execution even when the last durable state says running. Forked workers cannot inherit permission through a copied registry. An unsuccessful stop also removes admission and latches the path and experiment locally. A storage outage can make a durable stop receipt impossible.

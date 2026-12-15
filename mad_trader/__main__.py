@@ -10,11 +10,15 @@ from .replay import SimulationClock, canonical, digest, read_bars, replay, times
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("demo", nargs="?", choices=["market-data", "portfolio", "risk", "simulate", "agents"])
+    parser.add_argument("demo", nargs="?", choices=["market-data", "portfolio", "risk", "simulate", "agents", "learn"])
     parser.add_argument("--as-of", type=timestamp)
     args = parser.parse_args()
     if args.demo and args.as_of is not None:
         parser.error("named demos use fixed historical checkpoints")
+    if args.demo == "learn":
+        from .learning.lab import demonstrate
+        demonstrate()
+        return
     if args.demo == "agents":
         from .intelligence.runner import demonstrate
         demonstrate()

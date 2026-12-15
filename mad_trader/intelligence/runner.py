@@ -14,7 +14,7 @@ from ..execution.report import report
 from ..risk.controller import RiskController
 from ..risk.policy import defaults
 from .coordinator import Coordinator, Settings
-from .providers import Deterministic, Recorded, Reply
+from .providers import Deterministic, Failure, Recorded, Reply
 from .scenario import OPEN, clock, tape
 from .strategy import AGENTS, decide
 
@@ -89,8 +89,15 @@ def experiment(path, *, capital=None, common=False, records=None, unsafe=False,
 
 
 def recordings(result):
-    return {d["decision_id"]: Reply(encode(d), r["latency"][agent])
-            for r in result["first"] for agent, d in r["initial"].items()}
+    records = {}
+    for row in result["first"]:
+        for name, decision in row["initial"].items():
+            reason = decision["reasons"][0]
+            latency = row["latency"][name]
+            failure = reason in ("timeout", "failure", "budget", "missing_response", "invalid", "late")
+            records[decision["decision_id"]] = (Failure(reason, latency) if failure
+                                                else Reply(encode(decision), latency))
+    return records
 
 
 def outcomes(result):

@@ -17,7 +17,7 @@ INSTRUCTIONS = {
 }
 REASONS = frozenset("trend confirmed quiet pullback reward breakout acceleration weak_volume "
                     "reversal wait missing conflict timeout failure invalid budget agreement "
-                    "no_majority protection cash ownership overextended volatile unsafe late".split())
+                    "no_majority protection cash ownership overextended volatile unsafe late missing_response".split())
 DIRECTION = {"BUY": "up", "REDUCE_ONLY": "down", "HOLD": "neutral", "ABSTAIN": "none"}
 
 
@@ -67,7 +67,7 @@ def decide(req, action, reason, score=0, size="0", limit="", stop="", fee="0"):
     e = req.evidence
     horizons = dict(conservative=8, balanced=5, aggressive=2, consensus=4)
     expiry = datetime.fromisoformat(e.cutoff) + timedelta(seconds=10)
-    return Decision(req.agent, "strategy.1", req.experiment, req.key, e.cutoff, e.instrument,
+    return Decision(req.agent, getattr(req, "version", "strategy.1"), req.experiment, req.key, e.cutoff, e.instrument,
                     e.regime, e.key, DIRECTION[action], action, size, limit, stop, fee,
                     horizons[req.agent], score, (reason,), ("gap", "liquidity"),
                     ("stale", "trend_reversal") if req.agent != "aggressive" else ("stale", "momentum_loss"),
@@ -162,7 +162,7 @@ def analyze(req):
         return decide(req, "ABSTAIN", reason, score)
     distance = max(F("0.10"), f["atr"] * (2, F("1.5"), 1)[index])
     limit = price * F("1.01")
-    if price <= distance or F(req.account.available) < limit * F("0.25") + F("0.01"):
+    if price <= distance or (type(req) is Request and F(req.account.available) < limit * F("0.25") + F("0.01")):
         return decide(req, "ABSTAIN", "cash")
     return decide(req, "BUY", reason, score, ("0.40", "0.75", "1.25")[index],
                   display(limit, 8), display(price - distance, 8), "0.01")
