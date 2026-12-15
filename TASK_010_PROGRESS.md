@@ -11,3 +11,5 @@ B core tests passed (2). Single execution lock, tick gate, resource deadlines, i
 C settlement batch and allocator passed 5 tests. Seal before risk registration. No mid-run external postings, FX or overnight execution. Next D instructions and income, E research, F worker wiring and final checks.
 
 D passed 5 workflow checks. Authentication and synthetic execution join these contracts in F. No funding handoff. Next E providers, then F integrated demonstration, deployment preparation and tests.
+
+E passed 4 provider tests after correcting a test syntax typo. Only offline transports. Budgets scoped to a desk. Next F connect sessions, reporting, browser and deployment gates. Run all tests and seven digests.
