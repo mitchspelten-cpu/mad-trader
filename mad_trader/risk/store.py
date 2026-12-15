@@ -26,13 +26,15 @@ def install(db):
 class Run:
     """Reconstruct permissions from the journal, never from a caller's permit."""
 
-    def __init__(self, db, run, profiles=None, now=None):
+    def __init__(self, db, run, profiles=None, now=None, binding=None):
         self.db = db
         self.run = run
         self.rows = []
         self.tip = "0" * 64
         self.generation = 0
         self.active = {}
+        self.orders = {}
+        self.last_tick = None
         if profiles is not None:
             install(db)
             require(set(profiles) == set(Portfolio) and
@@ -41,7 +43,7 @@ class Run:
             require(not db.execute("SELECT 1 FROM risk_log WHERE run=?", (run,)).fetchone(),
                     "run already sealed")
             db.execute("INSERT INTO risk_runs VALUES(?,0,?,0,0,?)", (run, self.tip, encode(config)))
-            self.append(now, "started", profiles=config)
+            self.append(now, "started", profiles=config, binding=binding)
         else:
             head = db.execute("SELECT seq,tip,generation,halted,profiles FROM risk_runs WHERE run=?",
                               (run,)).fetchone()
@@ -58,6 +60,40 @@ class Run:
                          for k, p in config.items()}
         require(set(self.profiles) == set(Portfolio), "missing profile")
 
+    def working(self, portfolio):
+        return [o for o in self.orders.values() if o["portfolio"] == portfolio.value
+                and o["state"] in ("pending", "partial", "triggered")]
+
+    def transition(self, at, order, state, reason="", **changes):
+        snapshot = dict(order, state=state, **changes)
+        return self.append(at, "order", portfolio=order["portfolio"], order=snapshot, reason=reason)
+
+    def _order(self, row):
+        order = row["order"]
+        key = order["id"]
+        prior = self.orders.get(key)
+        allowed = {
+            None: {"authorized"},
+            "authorized": {"submitted", "rejected"},
+            "submitted": {"pending"},
+            "pending": {"partial", "filled", "canceled", "expired", "rejected", "triggered", "pending"},
+            "partial": {"partial", "filled", "canceled", "expired", "rejected", "triggered"},
+            "triggered": {"partial", "filled", "canceled", "triggered"},
+        }
+        require(not self.generation and order["portfolio"] == row["portfolio"]
+                and order["state"] in allowed.get(prior and prior["state"], set()),
+                "invalid order transition")
+        if prior is None and not order["protective"]:
+            transfer = self.rows[-1]
+            require(transfer["status"] == "consumed" and transfer["reason"] == "ORDER"
+                    and transfer["order_id"] == key and transfer["permit"] == order["permit"]
+                    and transfer["reservation"] == order["reservation"], "missing transfer")
+        if prior is not None:
+            for field in ("portfolio", "generation", "instrument", "protective", "policy_hash",
+                          "permit", "proposal", "reservation", "market_hash"):
+                require(prior.get(field) == order.get(field), "order identity changed")
+        self.orders[key] = order
+
     def _chain(self, body):
         return sha(encode([self.run, self.tip, len(self.rows) + 1, body]))
 
@@ -67,7 +103,12 @@ class Run:
         if self.rows:
             require(timestamp(row["at"]) >= timestamp(self.rows[-1]["at"]), "risk clock reversal")
         status = row["status"]
+        if status == "order":
+            self._order(row)
+        if status == "tick":
+            self.last_tick = timestamp(row["at"])
         if status == "halted":
+            require(not any(self.working(p) for p in Portfolio), "working orders on halt")
             require(not self.active and not self.generation, "invalid stop transition")
             self.generation = 1
         require(row["generation"] == self.generation, "invalid stop generation")

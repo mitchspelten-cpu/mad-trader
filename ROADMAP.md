@@ -1,6 +1,6 @@
 # MAD Trader development roadmap
 
-**Review gate.** Task 004 was reviewed. Task 005 authorizes only offline risk control, accounting hardening and dry authorization consumption. Further implementation requires separate approval.
+**Review gate.** Task 005 was reviewed. Task 006 covers offline synthetic execution and regression testing. Further implementation requires separate approval.
 
 ## Planning assumptions
 
@@ -39,7 +39,11 @@ The [accounting report](TASK_004_REPORT.md) covers the journal, reservations, fi
 
 ## Task 005 | Independent risk control
 
-The [risk report](TASK_005_REPORT.md) covers the independent veto, durable decisions, single-use permits, atomic reservations, master halt and dividend evidence. Review conservative open-risk assumptions and the handoff contract before any future simulated execution. No engine for submitting or filling orders has been implemented.
+The [risk report](TASK_005_REPORT.md) covers the independent veto, durable decisions, single-use permits, atomic reservations, master halt and dividend evidence. Its dry harness remains available.
+
+## Task 006 | Deterministic simulated execution
+
+The [execution report](TASK_006_REPORT.md) covers atomic handoff, bounded fills, protective exits, risk sampling, verified restart and the scripted four-portfolio backtest. Review event timing, missing-price handling, stop races, cost assumptions and reconciliation independently before authorizing any follow-up work.
 
 ## Decisions before expansion
 

@@ -1,6 +1,14 @@
 # MAD Trader architecture proposal
 
-**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 005 implement offline replay, synthetic data, controlled accounting and deterministic authorization. Execution and deployment remain proposals.
+**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 006 implement offline replay, synthetic data, controlled accounting, deterministic authorization and simulated execution. Deployment remains a proposal.
+
+## Task 006 | Offline execution
+
+The [simulation report](TASK_006_REPORT.md) defines the clock, economics and regression examples. The operator registers the execution model, verified ledger prefixes, universe, release chain, dataset, calendar and risk profiles. A dry registration has no execution model. Each execution transaction checks the registration, reconstructs open orders and verifies both journals. Every discretionary transfer consumes one state-bound permit while retaining the original reservation. Protective orders use separate controller grants against actual filled holdings.
+
+The scripted runner supplies a matched stream of explicit UTC clock ticks. Providers supply point-in-time observations, coverage, actions and immutable identity. Apply deadlines and effective corporate actions before matching. Evaluate existing protection before conflicting discretion. Recheck pending risk before buying. Update FIFO lots, counters, protection, cost attribution and audit in the same SQLite transaction. New proposals follow settlement. One discretionary order per portfolio and one aggregate protective stop per held instrument bound contention.
+
+The local JSON report uses English status codes, explicit simulation mode, UTC timestamps, USD rational strings, nullable metrics and stable evidence references for the future Risk Center and Trading Floor. No frontend or live adapter is included.
 
 ## Task 005 | Independent authorization
 
@@ -48,7 +56,7 @@ The [valuation layer](mad_trader/accounting/valuation.py) checks raw marks, effe
 
 ### Future authorization boundary
 
-Task 005 verifies these bindings only in a dry harness. Before future simulated dispatch, isolate the writer from strategies and design a durable handoff that preserves the reservation through execution. Reconcile partial and duplicate fill identifiers against the authorized order. Corrections need separate operator authority and recorded evidence. No public posting or order endpoint exists.
+Task 005 introduced dry consumption. Task 006 adds a separate simulated handoff that preserves the reservation through execution. Keep the writer isolated from strategies. Reconcile partial and duplicate fill identifiers against the authorized order. Corrections need separate operator authority and recorded evidence. No public posting or order endpoint exists.
 
 ## Task 003 market data boundary
 

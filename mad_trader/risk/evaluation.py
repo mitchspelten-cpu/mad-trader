@@ -16,7 +16,7 @@ def portion(base, bps):
     return base * F(bps, 10000)
 
 
-def _baseline(scope, events, opening, provider):
+def _baseline(scope, events, opening, provider, authorized=()):
     """Opening equity excludes same-session trades. Never infer an overnight mark."""
     projection = None
     starting = realized = None
@@ -32,7 +32,7 @@ def _baseline(scope, events, opening, provider):
         projection = _reduce(projection, scope, event)
         if event.at >= opening:
             losses += max(F(), prior - projection.realized)
-            if event.kind == "buy":
+            if event.kind == "buy" and event.payload["reservation"] not in authorized:
                 entries.add(event.payload["reservation"])
     if realized is None:
         starting = mark_state(projection, provider, opening).equity
@@ -64,7 +64,54 @@ def evidence(provider, state, symbol, at, policy):
     return valuation, marks[symbol], identity, stale
 
 
-def assess(proposal, policy, state, events, provider, at, history, pending, halted):
+def downside(state, valuation, guards, policy):
+    if valuation.invested is None:
+        return None
+    risk = valuation.invested
+    for guard in guards:
+        symbol = guard["instrument"]
+        qty = F(guard["remaining"])
+        mark = F(valuation.marks[symbol].raw.bar.close.amount)
+        if qty > state.quantity(symbol):
+            raise ValueError("unbacked protection")
+        # A triggered order waiting for liquidity no longer has a reliable floor.
+        if not guard["triggered"]:
+            floor = min(mark, F(guard["stop"]))
+            risk -= max(F(), qty * floor - portion(qty * mark, policy.gap_bps)
+                        - F(guard["exit_cost"]))
+    return risk
+
+
+def session_metrics(scope, state, events, provider, opening, daily, valuation, guards, policy,
+                    pending_risk):
+    baseline = realized_start = None
+    losses, entries = F(), 0
+    authorized = {r["reservation"] for r in daily if r["status"] == "authorized"
+                  and r["proposal"]["action"] == "buy"}
+    if opening and valuation.at >= opening:
+        baseline, realized_start, losses, entries = _baseline(
+            scope, events, opening, provider, authorized)
+    used = max((F(r["metrics"]["loss_used"]) for r in daily if "loss_used" in r["metrics"]),
+               default=F())
+    equity = valuation.equity
+    risk = downside(state, valuation, guards, policy)
+    metrics = dict(start_equity=baseline, equity=equity, entries=entries + len(authorized),
+                   realized_loss=losses,
+                   realized_change=state.realized - realized_start if realized_start is not None else None,
+                   unrealized=valuation.unrealized, open_risk=risk, pending_risk=pending_risk)
+    if equity is not None and baseline is not None:
+        unrealized_loss = sum(max(F(), state.basis(s) - state.quantity(s) *
+                                  F(valuation.marks[s].raw.bar.close.amount))
+                              for s in state.instruments if state.quantity(s))
+        used = max(used, baseline - equity, losses + unrealized_loss)
+        capacity = max(F(), portion(baseline, policy.daily_bps) - used - risk - pending_risk)
+        metrics.update(unrealized_loss=unrealized_loss, remaining_daily=capacity,
+                       daily_limit=portion(baseline, policy.daily_bps))
+    metrics["loss_used"] = used
+    return metrics
+
+
+def assess(proposal, policy, state, events, provider, at, history, pending, halted, guards=()):
     symbol = proposal.instrument
     buying = proposal.action == "buy"
     reasons = {}
@@ -142,35 +189,18 @@ def assess(proposal, policy, state, events, provider, at, history, pending, halt
         fail("UNTRACKED_HOLD", "A reservation lacks trusted risk evidence.", True)
 
     daily = [r for r in history if r["day"] == str(local_day)]
-    baseline = realized_start = None
-    losses, entries = F(), 0
-    if opening and at >= opening:
-        baseline, realized_start, losses, entries = _baseline(proposal.scope, events, opening, provider)
-    entries += sum(r["status"] == "authorized" and r["proposal"]["action"] == "buy" for r in daily)
-    used = max((F(r["metrics"]["loss_used"]) for r in daily), default=F())
-    equity = valuation.equity
+    metrics = session_metrics(proposal.scope, state, events, provider, opening, daily, valuation,
+                              guards, policy, pending_risk)
+    baseline, entries, equity = metrics["start_equity"], metrics["entries"], valuation.equity
     current = F(mark.raw.bar.close.amount) if mark.raw else None
     notional = price * qty
     reserve = F(ceil((notional + fee) * 100), 100)
     if fee > portion(notional, policy.fee_bps):
         fail("FEE_CAP", "Bounded transaction fee exceeds policy.")
-    metrics = dict(start_equity=baseline, equity=equity, entries=entries, realized_loss=losses,
-                   realized_change=state.realized - realized_start if realized_start is not None else None,
-                   unrealized=valuation.unrealized, open_risk=valuation.invested,
-                   available=state.available, reserved=state.reserved,
-                   pending_risk=pending_risk, pending_exposure=pending_notional,
+    metrics.update(available=state.available, reserved=state.reserved,
+                   pending_exposure=pending_notional,
                    available_shares=state.quantity(symbol) - state.sell_reserved(symbol),
                    mark=current, notional=notional, fee_cap=portion(notional, policy.fee_bps))
-    if equity is not None and baseline is not None:
-        unrealized_loss = sum(max(F(), state.basis(s) - state.quantity(s) *
-                                  F(valuation.marks[s].raw.bar.close.amount))
-                              for s in state.instruments if state.quantity(s))
-        used = max(used, baseline - equity, losses + unrealized_loss)
-        capacity = max(F(), portion(baseline, policy.daily_bps) - used
-                       - valuation.invested - pending_risk)
-        metrics.update(unrealized_loss=unrealized_loss, remaining_daily=capacity,
-                       daily_limit=portion(baseline, policy.daily_bps))
-    metrics["loss_used"] = used
     if buying:
         if baseline is None or baseline <= 0:
             fail("NO_BASELINE", "No positive verified opening equity.", True)

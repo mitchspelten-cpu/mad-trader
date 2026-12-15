@@ -1,5 +1,13 @@
 # MAD Trader security and safety
 
+## Task 006 simulation boundary
+
+Use only a trusted, single-process local operator and a dedicated experiment database. Untrusted proposals cannot supply fill prices, volumes, stop grants, order states or policy changes. Only the trusted simulated coordinator can transfer a verified permit and reserve actual shares against a controller-owned protective grant. Do not expose its clock, database or provider to a strategy. Do not run competing processes on the same experiment.
+
+The master stop atomically cancels discretion and protection, invalidates permits, releases holds and writes its receipt. A failed stop returns `STOP_UNCONFIRMED` through the execution interface. All local handles for that path and run must remain frozen. Isolate the storage, verify the journal and retry the halt to obtain a durable receipt. The process latch cannot survive process loss or coordinate another host. After an uncertain shutdown require explicit operator reconciliation before any further use. There is no resume or reset command.
+
+A valid SHA-256 chain cannot defend against a writer capable of replacing an entire database. Retain independent reviewed checkpoints before introducing untrusted workloads. The current simulation has no live endpoint, credentials, order transport or external price feed.
+
 ## Task 005 offline trust boundary
 
 Only the trusted local coordinator owns the database, provider, run registration and clock. Treat proposal contents as untrusted. Do not expose the accounting writer, synthetic harness, policy initialization or database connection to strategies. The supported fixture writer refuses postings after registration. Neither Python private methods nor deterministic permit identifiers defend against arbitrary code running with the same filesystem access. Hashes detect inconsistent records but do not authenticate a maliciously rewritten database.

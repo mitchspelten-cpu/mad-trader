@@ -1,15 +1,20 @@
-"""Trusted offline coordinator. Never accepts an execution request or produces a fill."""
+"""Trusted offline admission, immutable experiment binding and stop coordination."""
 
 from dataclasses import asdict
+from fractions import Fraction as F
 
 from ..accounting.journal import Ledger
 from ..accounting.model import Event, Scope, encode, identifier, sha
 from ..domain import Portfolio, require
-from ..market.provider import SyntheticProvider
+from ..market.contracts import MarketDataProvider
 from ..replay import SimulationClock, timestamp
 from .evaluation import assess, evidence
 from .policy import Proposal, defaults
 from .store import Run
+
+
+# Shared by all handles to this local experiment, including reopened connections.
+_UNCONFIRMED = set()
 
 
 def _time(clock):
@@ -20,18 +25,37 @@ def _time(clock):
 class RiskController:
     """The operator binds the experiment and data provider, never the proposer."""
 
-    def __init__(self, ledger: Ledger, experiment: str, provider: SyntheticProvider):
+    def __init__(self, ledger: Ledger, experiment: str, provider: MarketDataProvider):
         self._ledger = ledger
         self.experiment = identifier(experiment)
         self._provider = provider
+        self._key = (ledger.path, self.experiment)
 
-    def start(self, clock, profiles=None):
+    @property
+    def unconfirmed(self):
+        return self._key in _UNCONFIRMED
+
+    def _bound(self, run):
+        require(not self.unconfirmed, "STOP_UNCONFIRMED")
+        binding = run.rows[0]["binding"]
+        require(encode(binding["market"]) == encode(self._provider.identity()),
+                "market dataset or calendar changed")
+        return binding["execution"]
+
+    def start(self, clock, profiles=None, *, execution=None):
+        from ..execution.model import Model
+        require(execution is None or type(execution) is Model, "invalid execution model")
+        require(not self.unconfirmed, "STOP_UNCONFIRMED")
         at = _time(clock)
         with self._ledger._transaction(True) as db:
+            opening_books = {}
             for portfolio in Portfolio:
-                _, events = self._ledger._verified(db, Scope(self.experiment, portfolio))
+                state, events = self._ledger._verified(db, Scope(self.experiment, portfolio))
                 require(events[-1].at <= at, "ledger ahead of clock")
-            run = Run(db, self.experiment, defaults() if profiles is None else profiles, at)
+                opening_books[portfolio.value] = dict(sequence=state.sequence, digest=state.state_digest)
+            run = Run(db, self.experiment, defaults() if profiles is None else profiles, at,
+                      dict(market=self._provider.identity(), books=opening_books,
+                           execution=asdict(execution) if execution else None))
             return run.rows[0]
 
     def audit(self):
@@ -90,11 +114,15 @@ class RiskController:
         scope = proposal.scope
         with self._ledger._transaction(True) as db:
             run = Run(db, self.experiment)
+            execution = self._bound(run)
             policy = run.profiles[scope.portfolio]
             common = dict(portfolio=scope.portfolio.value, proposal=proposal.wire(),
                           policy_id=policy.policy_id, policy_version=policy.version,
                           policy_hash=policy.digest, limits=asdict(policy))
             run.append(at, "proposed", **common)
+            if execution and not run.generation and run.last_tick != at:
+                return run.append(at, "blocked", **common,
+                                  reasons={"MARKET_TICK_REQUIRED": "Process market events first."})
             details = dict(ledger_sequence=None, state_hash=None, evidence={}, metrics={})
             if scope.experiment != self.experiment:
                 return run.append(at, "vetoed", **common, **details,
@@ -107,15 +135,22 @@ class RiskController:
                                   reasons={"LEDGER_UNAVAILABLE": "Unverified ledger state."})
             self._refresh(run, at, scope, state)
             details.update(ledger_sequence=state.sequence, state_hash=state.state_digest)
-            history = [r for r in run.rows if r["status"] in ("authorized", "blocked", "vetoed")
+            history = [r for r in run.rows if r["status"] in ("authorized", "blocked", "vetoed", "sample")
                        and r["portfolio"] == scope.portfolio.value and "day" in r]
             pending = [r for r in run.active.values() if r["portfolio"] == scope.portfolio.value]
+            orders = run.working(scope.portfolio)
+            guards = [o for o in orders if o["protective"]]
+            pending.extend(o for o in orders if not o["protective"])
             try:
                 result = assess(proposal, policy, state, events, self._provider, at,
-                                history, pending, bool(run.generation))
+                                history, pending, bool(run.generation), guards)
             except (ValueError, KeyError, OverflowError):
                 return run.append(at, "blocked", **common, **details,
                                   reasons={"EVIDENCE_UNAVAILABLE": "Evidence validation failed."})
+            if execution and proposal.action == "buy" and any(o["triggered"] for o in guards):
+                result["reasons"]["STOP_PENDING"] = "Protection is awaiting liquidity."
+                if result["status"] == "authorized":
+                    result["status"] = "vetoed"
             details.update(result)
             if result["status"] == "authorized":
                 token = sha(encode([run.tip, common, details, run.generation]))
@@ -128,14 +163,20 @@ class RiskController:
                 self._ledger._append(db, scope, state, event)
                 details.update(permit=token, reservation=reservation,
                                bound_state=state.state_digest, bound_sequence=state.sequence)
-                details["explanation"] = "All applicable checks passed. Reserved for dry consumption only."
-            return run.append(at, **common, **details)
+                details["explanation"] = ("Reserved for simulated submission." if execution else
+                                          "All applicable checks passed. Reserved for dry consumption only.")
+            decision = run.append(at, **common, **details)
+            if execution and decision["status"] == "authorized":
+                from ..execution.monitor import sample
+                sample(run, self._ledger, scope, self._provider, at, "reservation")
+            return decision
 
     def sweep(self, clock):
         """Explicit simulated-clock tick. No background timer or automatic restart."""
         at = _time(clock)
         with self._ledger._transaction(True) as db:
             run = Run(db, self.experiment)
+            self._bound(run)
             changed = []
             for portfolio in Portfolio:
                 scope = Scope(self.experiment, portfolio)
@@ -155,6 +196,7 @@ class RiskController:
         at = _time(clock)
         with self._ledger._transaction(True) as db:
             run = Run(db, self.experiment)
+            require(not self.unconfirmed, "STOP_UNCONFIRMED")
             row = run.active.get(token) if type(token) is str else None
             if run.generation or not row:
                 return run.append(at, "rejected", reason="HALTED" if run.generation else "NOT_ACTIVE",
@@ -168,10 +210,46 @@ class RiskController:
             changed = self._refresh(run, at, scope, state)
             if changed:
                 return changed
+            self._bound(run)
             return self._finish(run, scope, state, row, at, operation,
                                 "HARNESS_ONLY" if operation == "consumed" else "CANCELED")
 
+    def _protective_authority(self, run, scope, state, order, qty, stop, at):
+        """Controller-owned conditional sale grant, never a strategy-facing permit."""
+        symbol = order["instrument"]
+        require(not self.unconfirmed and not run.generation and order["protective"]
+                and order["generation"] == 0 and order["portfolio"] == scope.portfolio.value
+                and order["policy_hash"] == run.profiles[scope.portfolio].digest
+                and order["sources"] and all(key in state.fees for key in order["sources"])
+                and state.scope == scope.key and 0 < qty <= state.quantity(symbol) and stop > 0,
+                "invalid protective authority")
+        terms = dict(portfolio=scope.portfolio.value, order_id=order["id"], instrument=symbol,
+                     quantity=qty, stop=stop, sources=order["sources"], state_hash=state.state_digest,
+                     policy_hash=order["policy_hash"])
+        grant = sha(encode([run.run, run.tip, terms]))
+        run.append(at, "protective_grant", grant=grant, **terms)
+        return grant
+
+    def _check_exit(self, run, scope, state, order, quantity):
+        grant = next((r for r in reversed(run.rows) if r["status"] == "protective_grant"
+                      and r["order_id"] == order["id"]), None)
+        require(not self.unconfirmed and not run.generation and grant
+                and run.orders[order["id"]] == order and order["triggered"]
+                and grant["grant"] == order["authority"] and grant["generation"] == 0
+                and grant["portfolio"] == scope.portfolio.value and grant["stop"] == order["stop"]
+                and grant["instrument"] == order["instrument"] and grant["sources"] == order["sources"]
+                and 0 < quantity <= F(order["remaining"]) <= F(grant["quantity"])
+                and F(order["remaining"]) <= state.quantity(order["instrument"]),
+                "unbacked protective exit")
+
     def halt(self, clock):
+        try:
+            return self._halt(clock)
+        except BaseException:
+            _UNCONFIRMED.add(self._key)
+            raise
+
+    def _halt(self, clock):
         at = _time(clock)
         with self._ledger._transaction(True) as db:
             run = Run(db, self.experiment)
@@ -186,6 +264,8 @@ class RiskController:
                 for row in list(run.active.values()):
                     if row["portfolio"] == portfolio.value:
                         self._finish(run, scope, state, row, at, "invalidated", "HALTED")
+                for order in run.working(portfolio):
+                    run.transition(at, order, "canceled", "HALTED")
                 for ref in list(state.holds):
                     self._release(run, scope, state, ref, at)
             return run.append(at, "halted", released=released,

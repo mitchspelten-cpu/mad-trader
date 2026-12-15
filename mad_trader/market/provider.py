@@ -34,6 +34,28 @@ class SyntheticProvider:
         self.calendar = calendar or SyntheticCalendar()
         self.stale_after = stale_after
 
+    def identity(self):
+        """Seal even in-memory supplements, calendar exceptions and UTC bounds."""
+        from dataclasses import asdict
+        from ..replay import digest
+        from ..accounting.model import encode, sha
+
+        days = {t.astimezone(NEW_YORK).date() for t in (
+            *(r.bar.start for r in self.data.observations),
+            *(a.effective_at for a in self.data.actions),
+            *(m.sealed_through for m in self.data.manifests),
+            *(l.effective_at for l in self.data.listings))}
+        first, last = min(days), max(days)
+        sessions = []
+        for offset in range((last - first).days + 1):
+            day = first + timedelta(days=offset)
+            session = self.calendar.session(day)
+            bounds = session.bounds if session.kind in (Day.REGULAR, Day.EARLY) else None
+            sessions.append([str(day), session.kind.value, bounds])
+        return dict(dataset=digest([self.data]), releases=[asdict(m) for m in self.data.manifests],
+                    timezone=NEW_YORK.key, calendar=sha(encode(sessions)),
+                    calendar_type=type(self.calendar).__qualname__, freshness=str(self.stale_after))
+
     def discover(self, effective: datetime, as_of: datetime) -> tuple[Listing, ...]:
         require(utc(effective) <= utc(as_of), "future membership")
         grouped = defaultdict(list)
