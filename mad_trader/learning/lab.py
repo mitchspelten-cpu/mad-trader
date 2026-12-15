@@ -247,8 +247,8 @@ def acceptance(directory):
                 activated=new["audit"], rolled_back=old["audit"])
 
 
-def example(root):
-    lab = Lab(root / "research")
+def example(root, cancel=None):
+    lab = Lab(root / "research", cancel=cancel)
     folds = [lab.fold(i) for i in range(2)]
     stress = lab.stress(folds[-1]["selection"])
     replay = lab.replay_training(plan(1, lab.limits.seed)[0][0],

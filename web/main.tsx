@@ -22,7 +22,7 @@ import {
   History,
 } from "lucide-react";
 import {
-  api,
+  api, identify,
   Context,
   date,
   Empty,
@@ -570,4 +570,23 @@ function App() {
     </Context.Provider>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function Gate(){
+ const [state,set]=useState("Checking session")
+ useEffect(()=>{
+ const expire=()=>{identify("");set("Sign in")}
+ window.addEventListener("expired",expire)
+ api("session").then(s=>{identify(s.csrf||"");set(s.csrf?"active":s.enrolled?"Sign in":"Enroll")}).catch(()=>set("Offline"))
+ return ()=>window.removeEventListener("expired",expire)
+ },[])
+ if(state==="active")return <App/>
+ return <section style={{maxWidth:420,margin:"12vh auto",padding:28}}>
+ <small>OFFLINE SIMULATION</small><h1>MAD Trader</h1>
+ {state==="Enroll"?<p>Enroll the owner in your local terminal with <code>bash web/mad enroll</code>, then reload.</p>:state==="Sign in"||state==="Try again"?<form onSubmit={async e=>{
+ e.preventDefault();const form=e.currentTarget;const password=new FormData(form).get("password");form.reset()
+ try{identify((await api("login",{password})).csrf);set("active")}catch{set("Try again")}
+ }}>
+ <label>Owner password<input type="password" autoComplete="current-password" required name="password"/></label>
+ <button className="primary">Sign in</button>{state==="Try again"&&<p role="alert">Sign-in failed. Check your password or retry in five minutes.</p>}</form>:state}
+ </section>
+}
+createRoot(document.getElementById("root")!).render(<Gate />);

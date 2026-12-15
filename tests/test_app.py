@@ -63,6 +63,10 @@ class Local(unittest.TestCase):
         cls.base="http://127.0.0.1:8765"
         cls.client=TestClient(api.app,base_url=cls.base)
         cls.client.__enter__()
+        password=__import__("secrets").token_hex(24)
+        api.auth.enroll(password)
+        cls.csrf=cls.client.post(api.BASE+"/login",json={"password":password},
+            headers={"origin":cls.base,"x-mad-local":"draft-or-simulation"}).json()["csrf"]
         for kind in ("simulate","portfolio","agents"):
             data,source=capture(kind)
             store.save(kind,kind,data,source)
@@ -76,7 +80,8 @@ class Local(unittest.TestCase):
 
     def post(self,k,body,origin=None):
         return self.client.post(api.BASE+"/"+k,json=body,headers={"origin":origin or self.base,
-                                 "x-mad-local":"draft-or-simulation"})
+                                 "x-mad-local":"draft-or-simulation","x-csrf":self.csrf,
+                                 "x-command":__import__("uuid").uuid4().hex})
 
     def test_security(self):
         self.assertEqual(self.post("start",{"kind":"simulate"},"https://invalid.example").status_code,403)

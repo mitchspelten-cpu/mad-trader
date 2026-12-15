@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LockKeyhole, MessageCircle, Wallet, Plus } from "lucide-react";
-import { useApp, Row, Select, Facts, title } from "./common";
+import { api, useApp, Row, Select, Facts, title } from "./common";
 import { Drafts } from "./reports";
 import { periods } from "./format.mjs";
 
@@ -279,7 +279,7 @@ export function Settings() {
   return (
     <>
       <section>
-        <h2>Display preferences</h2>
+        <button onClick={()=>api("logout",{}).then(()=>location.reload())}>Sign out</button><h2>Display preferences</h2>
         <p>Saved locally. Changes apply to presentation only.</p>
         <div className="fields">
           {Object.entries({

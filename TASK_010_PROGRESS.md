@@ -1,0 +1,7 @@
+# Task 010 continuation
+
+A | Owner enrollment, session checks, command audit, reporting corrections and cooperative learning cancellation. Worker stop serialization and recovery continue in B. All Learning Lab outputs including diagnostic and acceptance fixtures remain ineligible for promotion. Independent custody is unavailable.
+
+Run with a disposable external MAD_HOME using Python 3.12. Use bash web/mad enroll once, then bash web/mad build and bash web/mad start. Run bash web/mad test for regression. Never reuse owner storage for browser tests. Remain on task-010-autonomous-portfolio-management. No publication or deployment.
+
+A checks passed (18 app and 2 owner tests, production build). Next B supervision, then C account, D instructions, E research and F integration. Full verification pending.

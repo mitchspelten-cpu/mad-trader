@@ -33,6 +33,7 @@ fi
 "$py" -c 'import sys,fastapi,uvicorn,httpx,zoneinfo; assert sys.version_info[:2]==(3,12), "Use Python 3.12"; zoneinfo.ZoneInfo("Europe/Amsterdam"); zoneinfo.ZoneInfo("America/New_York")'
 case "${1:-}" in
   setup) "$py" -m pip check; exit ;;
+  enroll) exec "$py" -B -m mad_trader.app.auth ;;
   record) exec "$py" -B -m mad_trader.app.record ;;
   test)
     check_node

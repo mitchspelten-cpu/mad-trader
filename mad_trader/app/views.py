@@ -103,7 +103,7 @@ def project(kind,raw):
             e = first["evidence"]
             add("Market",at=first["at"],instrument=e["instrument"],regime=e["regime"],price=e["raw"],evidence=e)
             for name,d in debate["final"].items():
-                add("Decisions",**{**d,"at":debate["at"],"portfolio":name,"latency":first["latency"].get(name)})
+                add("Decisions",**{**d,"instrument":e["instrument"],"at":debate["at"],"portfolio":name,"latency":first["latency"].get(name)})
         add("Comparison",individual=raw["individual"]["comparison"],matched=raw["matched_policy"]["comparison"],
             replay=raw["replay"],provider=raw["individual"]["provider"])
     elif kind == "risk":
@@ -228,7 +228,7 @@ def productivity(kind, view, q):
     fills = unique(select("Fills"),"fill")
     closed = select("Closed trades")
     risk = select("Risk")
-    dividends = select("Dividends","effective")
+    dividends = select("Dividends","paid_at")
     execution = kind in ("agents","simulate")
     metrics = []
 
@@ -240,9 +240,13 @@ def productivity(kind, view, q):
                             exact=str(value) if valid else None, reason=None if valid else why,
                             refs=[r["ref"] for r in rows] if valid else []))
 
-    for name,action in (("Opportunities analyzed",None),("Decisions",None),("Buy","BUY"),
+    opportunities = {(d["at"],d["instrument"]) for d in decisions}
+    metric("Opportunities analyzed",decisions,len(opportunities),kind=="agents")
+    for name,action in (("Decisions",None),("Buy","BUY"),
                         ("Sell / reduce","REDUCE_ONLY"),("Hold","HOLD"),("Abstentions","ABSTAIN")):
         metric(name,[r for r in decisions if not action or r["action"]==action],supported=kind=="agents")
+    metric("Consensus outcomes",[d for d in decisions if d["portfolio"]=="consensus"],supported=kind=="agents")
+    metric("Individual assessments",[d for d in decisions if d["portfolio"]!="consensus"],supported=kind=="agents")
     metric("Risk vetoes",[r for r in risk if r["status"]=="vetoed"],supported=execution)
     metric("Orders submitted",orders,supported=execution)
     executed = {r["order_id"]:r for r in fills}
@@ -260,7 +264,7 @@ def productivity(kind, view, q):
     for title,items,key in (("Average holding",closed,"duration"),("Decision latency",decisions,"latency"),
                             ("Execution latency",fills,"latency")):
         available = [r for r in items if r.get(key) is not None]
-        metric(title,available,sum((F(r[key]) for r in available),F())/len(available) if available else None,
+        metric(title,available,sum((F(r[key]) for r in available),F())/len(available) if available and len(available)==len(items) else None,
                execution," s","No matching timed observations")
     volume = sum((F(f["quantity"])*F(f["price"]) for f in fills),F())
     for name,amount in (("Volume",volume),("Transaction costs",sum(F(f["fee"]) for f in fills))):
@@ -268,11 +272,11 @@ def productivity(kind, view, q):
     books = [b for b in view["books"] if b["name"]!="Combined" and
              all(not k or b["name"]==k for k in [q.agent,q.portfolio])]
     base = sum(F(b["exact"]["start"]) for b in books)
-    metric("Turnover",fills,100*volume/base if base else None,execution,"%")
     whole = bool(books and not any([q.origin,q.instrument,q.asset]) and inside(view["at"]) and
                  inside(view["history"][0]["at"]) and (not q.strategy or q.strategy in options["strategy"])
                  and (not q.agent or kind=="agents") and (not q.horizon or q.horizon in options["horizon"])
                  and (not q.environment or q.environment=="Offline simulation"))
+    metric("Turnover",fills,100*volume/base if base and whole else None,execution,"%","Requires opening capital for complete books")
     evidence = select("Samples") if whole else []
     for title,k in (("Realized P&L","realized"),("Unrealized at end","unrealized"),("Net P&L","net"),
                     ("Cash allocated at end","invested")):
@@ -281,6 +285,12 @@ def productivity(kind, view, q):
         else:
             amount = sum(F(b["exact"][k]) for b in books) if whole and all(b["exact"][k] is not None for b in books) else None
             metric(title,evidence,amount,whole," USD","Needs complete book valuations across the run")
+    entitlements = select("Dividends","effective")
+    metric("Entitlements",entitlements,sum(r["amount"] for r in entitlements),kind=="portfolio"," USD")
+    metric("Receivable at end",entitlements,sum(F(b["exact"]["receivable"]) for b in books),whole and kind=="portfolio"," USD")
     metric("Dividend income",dividends,sum(r["amount"] for r in dividends),kind=="portfolio"," USD")
+    if any(getattr(q,k) and getattr(q,k) not in options[k] for k in options):
+        for m in metrics:
+            m.update(value=None,exact=None,refs=[],reason="Unsupported filter for this recording")
     return dict(metrics=metrics, options={k:sorted(v) for k,v in options.items()},start=lo,end=hi,
                 dividends=[r["ref"][1] for r in select("Dividends")])

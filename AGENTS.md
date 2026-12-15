@@ -2,7 +2,7 @@
 
 ## Current authorization
 
-Task 009.1 authorizes the Mission Control startup and dataset corrections, deployment assessment and publication of the verified task-009-interactive-application branch over Git HTTPS. Preserve the baseline maintenance and application commits. See [the application guide](TASK_009_REPORT.md) and [deployment review](DEPLOYMENT_READINESS.md). Use a disposable external MAD_HOME for tests. Keep screenshots, generated files, drafts and databases outside Git. Do not merge, deploy, expose LAN access or begin Task 010. Await independent review.
+Task 010 authorizes local milestones A through F on task-010-autonomous-portfolio-management, synthetic accounts, offline workers, recorded models and deployment preparation. See [progress](TASK_010_PROGRESS.md). Use a disposable external MAD_HOME for tests. Keep screenshots, generated artifacts and owner data outside Git. No push, merge, external activation, payments, remote exposure, deployment or Task 011. Await independent review.
 
 Treat future operating modes and example instructions as requirements only. Keep the four hypothetical research portfolios separate from any account. Research, recommendations and owner confirmation cannot grant risk authority. Never initiate a bank transfer. External services, broker connectivity, unattended operation and real capital each need explicit approval.
 

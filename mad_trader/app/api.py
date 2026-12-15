@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
+from . import auth
 from .store import HOME, db, initialize, load, encode, now
 from .jobs import Manager, request
 from .views import Filters, Zone, Period, project, productivity
@@ -43,7 +44,7 @@ def error(code):
 async def boundary(r:Request, call_next):
     h = r.headers
     host = h.get("host")
-    if host not in ("127.0.0.1:8765","localhost:8765") or h.get("origin","http://"+host)!="http://"+host:
+    if len(h.getlist("host")) != 1 or host not in auth.HOSTS or len(h.getlist("origin"))>1 or h.get("origin",( "https://" if auth.TLS else "http://")+host)!=("https://" if auth.TLS else "http://")+host:
         return error(403)
     if h.get("sec-fetch-site","none") not in ("same-origin","none"):
         return error(403)
@@ -57,7 +58,19 @@ async def boundary(r:Request, call_next):
         if not h.get("content-length","").isdigit() or int(h["content-length"])>8192:
             return error(413)
     try:
+        action = r.url.path.removeprefix(BASE+"/")
+        command = r.method=="POST" and action!="login"
+        if command:
+            status = auth.admit(r,action,await r.body())
+            if status:
+                return error(status)
+        elif r.method=="GET" and r.url.path.startswith(BASE) and action!="session" and not auth.session(r):
+            return error(401)
         response = await call_next(r)
+        if command:
+            with db() as c:
+                c.execute("UPDATE commands SET outcome=? WHERE id=?",
+                          (str(response.status_code),r.headers["x-command"]))
     except Exception:
         return error(500)
     response.headers.update({"Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
@@ -77,6 +90,36 @@ async def unavailable(r,e):
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid",strict=True,str_max_length=180)
+
+
+class Login(Strict):
+    password: Annotated[str, Field(max_length=128)]
+
+
+@app.post(BASE+"/login")
+def login(d:Login):
+    pair = auth.login(d.password)
+    if not pair:
+        return error(401)
+    response = JSONResponse({"csrf":pair[1]})
+    response.set_cookie(auth.COOKIE,pair[0],httponly=True,secure=auth.TLS,samesite="strict",max_age=3600)
+    return response
+
+
+@app.get(BASE+"/session")
+def current(r:Request):
+    row = auth.session(r)
+    with db() as c:
+        return {"csrf":row[0] if row else None,"enrolled":bool(c.execute("SELECT 1 FROM owner").fetchone())}
+
+
+@app.post(BASE+"/logout")
+def logout(r:Request):
+    with db() as c:
+        c.execute("DELETE FROM sessions WHERE token=?",(auth.digest(r.cookies[auth.COOKIE]),))
+    response = JSONResponse({})
+    response.delete_cookie(auth.COOKIE,secure=auth.TLS,httponly=True,samesite="strict")
+    return response
 
 
 class Preferences(Strict):

@@ -4,7 +4,19 @@ import time
 from uuid import uuid4
 
 from .store import HOME, db, save, now
-from .record import capture, holdings
+from .record import holdings
+from .store import sha, encode
+from tempfile import TemporaryDirectory
+from pathlib import Path
+
+
+class Cancellation:
+    def __init__(self,key):
+        self.key = key
+
+    def is_set(self):
+        return pending(self.key)
+
 from ..execution.runner import (Execution, RiskController, Ledger, Model, Scope, Proposal,
                                 Portfolio, SimulationClock, SCRIPT, OPEN, market, clock, report)
 
@@ -72,7 +84,10 @@ def work(key, kind):
     try:
         if kind == "learn":
             update(key,"running",10)
-            data,digest = capture(kind)
+            from ..learning.lab import example
+            with TemporaryDirectory() as folder:
+                data = example(Path(folder),Cancellation(key))
+                digest = sha(encode(data))
             if pending(key):
                 update(key,"canceled",0)
             else:
@@ -80,6 +95,8 @@ def work(key, kind):
         else:
             data = simulate(HOME / (key+".sqlite"),key)
             save(key,kind,data,data["audit_digest"],"halted",data["receipt"])
+    except InterruptedError:
+        update(key,"canceled",0)
     except Exception:
         update(key,"failed",0)
 
@@ -110,6 +127,9 @@ class Manager:
             raise ValueError("Already running")
         self.key = key = uuid4().hex
         with db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if c.execute("SELECT 1 FROM runs WHERE state IN ('running','interrupted','failed')").fetchone():
+                raise ValueError("Reconciliation required")
             c.execute("INSERT INTO runs(id,kind,state,progress,created) VALUES(?,?,'running',0,?)",
                       (key,kind,now()))
         self.worker = multiprocessing.get_context("spawn").Process(target=work,args=(key,kind))
@@ -119,5 +139,11 @@ class Manager:
     def close(self):
         if self.worker:
             request(self.key)
-            self.worker.join()
+            self.worker.join(5)
+            if self.worker.is_alive():
+                self.worker.terminate()
+                self.worker.join(2)
+            if self.worker.is_alive():
+                self.worker.kill()
+                self.worker.join(2)
             self.reap()

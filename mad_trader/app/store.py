@@ -29,6 +29,11 @@ def db():
 def initialize():
     with db() as c:
         c.executescript("""
+        CREATE TABLE IF NOT EXISTS owner(id INTEGER PRIMARY KEY,salt BLOB,hash BLOB);
+        CREATE TABLE IF NOT EXISTS attempts(at REAL);
+        CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,csrf TEXT,expires REAL);
+        CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY,at TEXT,actor TEXT,target TEXT,
+        evidence TEXT,decision TEXT,outcome TEXT);
         CREATE TABLE IF NOT EXISTS runs(
         id TEXT PRIMARY KEY, kind TEXT, state TEXT, progress INTEGER, created TEXT,
         source TEXT, digest TEXT, data TEXT, receipt TEXT, requested TEXT);
