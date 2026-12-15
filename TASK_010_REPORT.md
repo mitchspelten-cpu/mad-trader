@@ -32,3 +32,92 @@ The executable path is deliberately limited to the identified synthetic instruct
 A single bounded worker schedules synthetic ticks. Long-running market surveillance, recurring learning jobs, live portfolio clearing, currency conversion, overnight execution and autonomous policy promotion remain disabled. The learning schedule records when a task is due. Actual Learning Lab runs require separate explicit initiation. Settlement matching precedes registration. There is no mid-run balance injection. A one-way stop, cancellation, quarantine and fresh isolated test workspaces replace any automatic restart. Only intraday policy is executable. Return helpers require pre-flow valuations or supported equal-period contributions. No extrapolation from sparse valuations.
 
 See ARCHITECTURE.md for the single addressable execution slot and SECURITY.md for trust boundaries. See DEPLOYMENT_READINESS.md for the proposed Linux installation, health checks and tested cold backup process. No new Python or npm packages. Python standard-library scrypt uses the platform crypto implementation. Backup requires the host OpenSSL-compatible CMS utility, tested with LibreSSL 3.3.6. Systemd, Caddy and uv are staging proposals only. No package or service was installed. Original MIT attribution remains intact.
+
+## Local commits and verification
+
+| Milestone | Local implementation commit | Coverage |
+| --- | --- | --- |
+| 010A | 36e599ff1ca138229a595b12d8f12a93794ec05e | Local owner, request security, projections and cancellation |
+| 010B | a25c3076551cc4caed4df84468d21a1b78981a4f | Supervisor, stop serialization, recovery witness |
+| 010C | ec43fff0364415e76cf21dff026ac623f336e983 | Unified funding, settlement, limits and returns |
+| 010D | 782f13246f755950e82a4d8b05c6653eaf4e0a70 | Instruction review, matching and income |
+| 010E | d555bce852fee977a5f344ec9139c64cc5e6c23b | Offline research providers and budget guards |
+| 010F | c8a97490291ab7f5711c70b2d4a8a18a68a60f95 | Integration, recovery, dashboard, Linux preparation and adversarial coverage |
+
+At the implementation commit, 557 Python tests passed in 110.387 seconds with the socket guard active. This includes the original 521 tests. Nine Node tests passed including all eight original checks. TypeScript and the production Vite build passed. One Playwright Chrome scenario passed across 11 destinations and widths 320, 390, 768, 1024, 1280 and 1440. It covers enrollment via the disposable harness, login, session loss, logout, historical views, stop feedback, authorization, reloading during a session, synthetic research, cash, equity and reinvestment. Reviewed rendered desktop and mobile screenshots. The 42 primary and 44 layout captures stay outside Git.
+
+During development a protective sale incorrectly reduced the cost attributed to an owner buy. Proceeds are now posted separately. A crash test caught an attempt to reopen execution before a terminal halt. Recovery now invokes the controller first. Chrome detected a research response serialization failure after a successful save. Canonical serialization and a regression assertion address this. No known failing checks remain on the tested host.
+
+Mac arm64 measurements for the isolated authenticated demo include the Python client, server logic and child processes. Across 53 process-tree samples at approximately 150 ms intervals, summed RSS median was 110.25 MiB and peak was 189.45 MiB. Summed CPU median was 7.1% and peak was 107.4% on the one-core percentage scale. A separate timed run took 10.17 seconds including pacing. Shared memory may be counted more than once. These numbers exclude Chrome, Proxmox and other workloads. No Dell performance claim is supported.
+
+The privacy review covered changed paths and commit additions, no-reply author and committer metadata, personal paths, credential patterns and generated artifacts. No embedded private credentials identified. No live integrations or subscription costs. The application still assumes a trusted local administrator. The browser test credential exists only for a disposable run. Real operator enrollment is separate.
+
+### Reproducibility
+
+The integrated report digest is `8acd494ea50975f09f9135f5c0426d074aa47b382d71d5155b536211687cb439`. Repeated runs matched byte for byte. Historical SHA-256 values were independently regenerated with networking blocked.
+
+```text
+replay 351b4926f71590708eb6899eabe500d33cfd19a827fb782b29122b997121e430
+market-data 5500fbb432a03654b3e02f78292c7061897a8d31f76a30848bdc04148b0efe9d
+portfolio 5d379a7f7473ac33eeb54719e432d2b7d9f64d5bd430a186a5269acef4099451
+risk 44dffb415ef002ab9aae14d737d2fd4a57a53030f3a20534d308bff16bd26f9c
+simulate 94f33712cd69f3c6feb887d85cf1084486808cf3cb5d6b41d05be7d4dcd7121a
+agents 1833eaaaa982bbcfd7eb9998aa8a39e84348be1e0191214d1ad8c7dc50c2154b
+learn f2d163e216b8dabeb67bdda2f8e0373ea6f68fedd42e1e5a590030ced0ee3a37
+```
+
+### Changed paths relative to the approved parent
+
+```text
+AGENTS.md
+ARCHITECTURE.md
+DEPLOYMENT_READINESS.md
+PROJECT_SPEC.md
+ROADMAP.md
+SECURITY.md
+TASK_010_PROGRESS.md
+TASK_010_REPORT.md
+UI_SPEC.md
+mad_trader/app/api.py
+mad_trader/app/auth.py
+mad_trader/app/backup.py
+mad_trader/app/capital.py
+mad_trader/app/demo.py
+mad_trader/app/instructions.py
+mad_trader/app/jobs.py
+mad_trader/app/research.py
+mad_trader/app/session.py
+mad_trader/app/store.py
+mad_trader/app/supervision.py
+mad_trader/app/views.py
+mad_trader/learning/lab.py
+tests/test_app.py
+tests/test_backup.py
+tests/test_capital.py
+tests/test_desk.py
+tests/test_intent.py
+tests/test_owner.py
+tests/test_repo.py
+tests/test_session.py
+tests/test_supervision.py
+web/app.spec.mjs
+web/browser_check.py
+web/common.tsx
+web/deploy/Caddyfile
+web/deploy/mad-check.service
+web/deploy/mad-check.timer
+web/deploy/mad-trader.service
+web/deploy/probe.py
+web/drafts.tsx
+web/format.mjs
+web/format.test.mjs
+web/mad
+web/main.tsx
+web/reports.tsx
+web/style.css
+web/unified.tsx
+```
+
+### Remaining gates
+
+Independent review comes first. The Linux probe, cgroup pressure and recovery tests on the selected hardware, gateway isolation and disaster recovery drill remain open. No operator can promote a learned strategy. No external API or broker may be enabled without a separate decision on credentials, provider pricing, privacy, independent safety validation and reconciliation. The proposed Task 011 begins with read-only paper-account contracts and recorded settlement fixtures after approval. No Task 011 work was performed.
