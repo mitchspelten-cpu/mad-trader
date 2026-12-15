@@ -1,4 +1,5 @@
 """One foreground simulation at a time. Only its admitted worker touches the ledger."""
+from contextlib import nullcontext
 import multiprocessing
 import time
 from uuid import uuid4
@@ -59,16 +60,22 @@ def simulate(path, key, paced=True):
                     time.sleep(.08)
                 if pending(key):
                     break
-            at = clock(i)
-            engine.tick(at)
-            for p in Portfolio:
-                for ref,*terms in SCRIPT.get(i,[]):
-                    if paced and pending(key):
+            # Linearize a complete synthetic tick against a durable stop request.
+            with db() if paced else nullcontext() as gate:
+                if paced:
+                    gate.execute("BEGIN IMMEDIATE")
+                    if pending(key):
                         break
-                    proposal = Proposal(Scope(key,p),ref,ref,*terms)
-                    result = risk.evaluate(proposal,at)
-                    if result["status"] == "authorized" and not (paced and pending(key)):
-                        engine.submit(result["permit"],proposal,at)
+                at = clock(i)
+                engine.tick(at)
+                for p in Portfolio:
+                    for ref,*terms in SCRIPT.get(i,[]):
+                        if paced and pending(key):
+                            break
+                        proposal = Proposal(Scope(key,p),ref,ref,*terms)
+                        result = risk.evaluate(proposal,at)
+                        if result["status"] == "authorized" and not (paced and pending(key)):
+                            engine.submit(result["permit"],proposal,at)
         # The approved script always finishes with an independent, durable halt.
         receipt = verify_stop(engine,at)
         result = report(engine)
@@ -116,6 +123,14 @@ class Manager:
             c.execute("UPDATE runs SET state='interrupted' WHERE state='running'")
 
     def reap(self):
+        if self.worker and self.worker.is_alive():
+            elapsed = time.monotonic()-self.started
+            if elapsed>180:
+                request(self.key)
+            if elapsed>190:
+                self.worker.terminate()
+            if elapsed>195:
+                self.worker.kill()
         if self.worker and not self.worker.is_alive():
             self.worker.join()
             self.worker = None
@@ -133,6 +148,7 @@ class Manager:
             c.execute("INSERT INTO runs(id,kind,state,progress,created) VALUES(?,?,'running',0,?)",
                       (key,kind,now()))
         self.worker = multiprocessing.get_context("spawn").Process(target=work,args=(key,kind))
+        self.started = time.monotonic()
         self.worker.start()
         return key
 

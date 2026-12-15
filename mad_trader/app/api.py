@@ -23,13 +23,20 @@ BASE = "/api/v1"
 
 @asynccontextmanager
 async def lifespan(app):
+    import asyncio
     initialize()
     with (HOME/"operator.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         manager.recover()
+        async def supervise():
+            while True:
+                await asyncio.sleep(1)
+                manager.reap()
+        task = asyncio.create_task(supervise())
         try:
             yield
         finally:
+            task.cancel()
             manager.close()
 
 
