@@ -30,7 +30,7 @@ class Execution:
         model = Model(**settings)
         require(model == getattr(self, "model", model), "execution assumptions changed")
         for portfolio in Portfolio:
-            reconcile(self, run, portfolio)
+            reconcile(self.risk, run, portfolio)
         return run, model
 
     def submit(self, token, proposal, clock):

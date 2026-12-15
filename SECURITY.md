@@ -1,5 +1,13 @@
 # MAD Trader security and safety
 
+## Task 007 | Interrupted runs and untrusted decisions
+
+A running executable experiment requires volatile admission in the registering process. If that process exits, a fresh process must refuse execution even when the last durable state says running. Forked workers cannot inherit permission through a copied registry. An unsuccessful stop also removes admission and latches the path and experiment locally. A storage outage can make a durable stop receipt impossible.
+
+After an interruption, isolate writers and retain the original store. The operator must compare the verified ledger and risk journal to independent checkpoints, inspect open orders, grants and balances, and verify or retry the terminal halt with a monotonic operator clock. A new approved experiment requires a distinct identity. There is no automatic admission, reset or in-place continuation of an interrupted run.
+
+Only allow trusted local deterministic code and recorded response data. Supply a bounded immutable evidence value and an individual account summary. Never supply providers, execution callbacks, credentials, clocks or database handles. Reject unknown response fields and unsupported reason codes. Persist validated structured outputs and failure codes only. Threads and frozen objects are cooperative boundaries. Do not load arbitrary model code into the process.
+
 ## Task 006 simulation boundary
 
 Use only a trusted, single-process local operator and a dedicated experiment database. Untrusted proposals cannot supply fill prices, volumes, stop grants, order states or policy changes. Only the trusted simulated coordinator can transfer a verified permit and reserve actual shares against a controller-owned protective grant. Do not expose its clock, database or provider to a strategy. Do not run competing processes on the same experiment.

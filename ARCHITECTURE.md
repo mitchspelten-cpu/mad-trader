@@ -1,6 +1,14 @@
 # MAD Trader architecture proposal
 
-**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 006 implement offline replay, synthetic data, controlled accounting, deterministic authorization and simulated execution. Deployment remains a proposal.
+**Status** • The [legacy audit](REPOSITORY_AUDIT.md) describes the inherited scripts. Tasks 002 through 007 implement offline replay, synthetic data, controlled accounting, deterministic authorization, simulated execution and offline strategy research. Deployment remains a proposal.
+
+## Task 007 | Offline strategy research
+
+The [research report](TASK_007_REPORT.md) defines evidence, model contracts, resource limits and experiments. Settlement and protection run first. The operator reads a bounded snapshot and constructs four immutable requests. Each strategy receives only its own account summary and the same released features. A durable dispatch ticket binds the slot, configuration, request hashes and call budget. No model invocation runs in a database transaction.
+
+The first three decisions commit before one simultaneous review. Consensus has its own sizing, vote record, holdings and independent risk checks. Only the coordinator converts validated actions into proposals. An authorization is still required for every discretionary submission. Decision IDs join first and final recommendations to proposals, policy decisions, orders and posted fills.
+
+The ledger and risk audit are reconciled on the execution path. Entry loss planning now covers a modeled protective exit. Uninterrupted execution is admitted only in the registering process. Reopening a connection in that process still verifies the binding and both journals.
 
 ## Task 006 | Offline execution
 

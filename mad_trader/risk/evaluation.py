@@ -111,7 +111,7 @@ def session_metrics(scope, state, events, provider, opening, daily, valuation, g
     return metrics
 
 
-def assess(proposal, policy, state, events, provider, at, history, pending, halted, guards=()):
+def assess(proposal, policy, state, events, provider, at, history, pending, halted, guards=(), execution=None):
     symbol = proposal.instrument
     buying = proposal.action == "buy"
     reasons = {}
@@ -212,6 +212,13 @@ def assess(proposal, policy, state, events, provider, at, history, pending, halt
             fail("FREQUENCY", "Session entry authorization limit reached.")
         gap = portion(notional, policy.gap_bps)
         risk = qty * max(F(), price - stop) + gap + fee
+        if execution and qty and stop:
+            from ..execution.model import Model
+            exit_price, exit_fee, spread, slip = Model(**execution).quote(stop, qty, False, True)
+            exit_cost = qty * (stop - exit_price) + exit_fee
+            metrics.update(exit_fee=exit_fee, exit_spread=spread, exit_slippage=slip,
+                           exit_cost=exit_cost)
+            risk += exit_cost
         added = qty * max(price, current or F())
         metrics.update(gap=gap, planned_risk=risk, entry_exposure=added, cash_hold=reserve)
         if equity is not None and baseline is not None:

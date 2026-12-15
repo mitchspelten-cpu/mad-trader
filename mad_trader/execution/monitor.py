@@ -40,6 +40,8 @@ def sample(run, ledger, scope, provider, at, cause):
     pending.extend(a for a in run.active.values() if a["portfolio"] == portfolio.value)
     buys = [o for o in pending if o["proposal"]["action"] == "buy"]
     risk = sum((F(o["metrics"]["planned_risk"]) for o in buys), F())
+    pending_exit = sum((F(o["metrics"].get("pending_exit_cost", o["metrics"].get("exit_cost", 0)))
+                        for o in buys), F())
     day = at.astimezone(NEW_YORK).date()
     session = provider.calendar.session(day)
     opening = session.bounds[0] if session.kind in (Day.REGULAR, Day.EARLY) else None
@@ -94,6 +96,9 @@ def sample(run, ledger, scope, provider, at, cause):
             violations.append("DAILY_LOSS")
         if state.available < portion(base, policy.buffer_bps):
             violations.append("BUFFER")
+    # Preserve the entry-only series while enforcing all-in remaining risk.
+    metrics.update(pending_risk=risk - pending_exit, pending_exit_cost=pending_exit,
+                   pending_total_risk=risk)
     metrics.update(prior_close=prior_close(events, scope, provider, day),
                    baseline_source="opening" if baseline is not None else "unavailable",
                    drawdown=(peak - equity) / peak if equity is not None else None,

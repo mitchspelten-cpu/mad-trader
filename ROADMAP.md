@@ -1,6 +1,10 @@
 # MAD Trader development roadmap
 
-**Review gate.** Task 005 was reviewed. Task 006 covers offline synthetic execution and regression testing. Further implementation requires separate approval.
+**Review gate.** Task 006 was reviewed. Task 007 covers offline strategy experiments and execution safety. Further implementation requires separate approval.
+
+## Task 007 | Review gate
+
+Review the [matched experiment](TASK_007_REPORT.md), entry cost changes, protective reconciliation, interrupted-process handling and evidence boundaries. Consider a separate Task 008 for independent scenario validation, walk-forward evaluation and operational recovery design. No optimization, live access or model service is authorized.
 
 ## Planning assumptions
 

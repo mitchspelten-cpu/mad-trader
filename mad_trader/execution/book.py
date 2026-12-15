@@ -164,8 +164,11 @@ class Book:
             if buy:
                 bound = F(p["limit"])
                 planned = rest * (bound - F(p["stop"])) + portion(rest * bound, self.policy.gap_bps)
-                changes["metrics"] = dict(planned_risk=planned + F(p["fee"]) - fees - fee,
-                                          entry_exposure=rest * bound)
+                stop = F(p["stop"])
+                price_out, fee_out, _, _ = self.model.quote(stop, rest, False, False)
+                extra = rest * (stop - price_out) + fee_out
+                changes["metrics"] = dict(planned_risk=planned + F(p["fee"]) - fees - fee + extra,
+                                          pending_exit_cost=extra, entry_exposure=rest * bound)
             if not rest:
                 self.risk._release(self.run, self.scope, self.state, reservation, self.at)
             self.protect(order, qty, key, bar.end)

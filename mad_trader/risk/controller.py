@@ -1,5 +1,6 @@
 """Trusted offline admission, immutable experiment binding and stop coordination."""
 
+import os
 from dataclasses import asdict
 from fractions import Fraction as F
 
@@ -15,6 +16,8 @@ from .store import Run
 
 # Shared by all handles to this local experiment, including reopened connections.
 _UNCONFIRMED = set()
+# Process admission is volatile by design. A crash loses admission, never the stop.
+_ADMITTED = {}
 
 
 def _time(clock):
@@ -40,6 +43,9 @@ class RiskController:
         binding = run.rows[0]["binding"]
         require(encode(binding["market"]) == encode(self._provider.identity()),
                 "market dataset or calendar changed")
+        if binding["execution"] and not run.generation:
+            require(_ADMITTED.get(self._key) == (os.getpid(), run.rows[0]["at"]),
+                    "OPERATOR_RECONCILIATION_REQUIRED")
         return binding["execution"]
 
     def start(self, clock, profiles=None, *, execution=None):
@@ -56,7 +62,9 @@ class RiskController:
             run = Run(db, self.experiment, defaults() if profiles is None else profiles, at,
                       dict(market=self._provider.identity(), books=opening_books,
                            execution=asdict(execution) if execution else None))
-            return run.rows[0]
+        if execution:
+            _ADMITTED[self._key] = (os.getpid(), run.rows[0]["at"])
+        return run.rows[0]
 
     def audit(self):
         with self._ledger._transaction() as db:
@@ -115,6 +123,9 @@ class RiskController:
         with self._ledger._transaction(True) as db:
             run = Run(db, self.experiment)
             execution = self._bound(run)
+            if execution and not run.generation:
+                from ..execution.report import reconcile
+                reconcile(self, run, scope.portfolio)
             policy = run.profiles[scope.portfolio]
             common = dict(portfolio=scope.portfolio.value, proposal=proposal.wire(),
                           policy_id=policy.policy_id, policy_version=policy.version,
@@ -143,7 +154,7 @@ class RiskController:
             pending.extend(o for o in orders if not o["protective"])
             try:
                 result = assess(proposal, policy, state, events, self._provider, at,
-                                history, pending, bool(run.generation), guards)
+                                history, pending, bool(run.generation), guards, execution)
             except (ValueError, KeyError, OverflowError):
                 return run.append(at, "blocked", **common, **details,
                                   reasons={"EVIDENCE_UNAVAILABLE": "Evidence validation failed."})
@@ -246,6 +257,7 @@ class RiskController:
         try:
             return self._halt(clock)
         except BaseException:
+            _ADMITTED.pop(self._key, None)
             _UNCONFIRMED.add(self._key)
             raise
 
