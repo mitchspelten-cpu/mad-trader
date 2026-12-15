@@ -7,3 +7,5 @@ Run with a disposable external MAD_HOME using Python 3.12. Use bash web/mad enro
 A checks passed (18 app and 2 owner tests, production build). Next B supervision, then C account, D instructions, E research and F integration. Full verification pending.
 
 B core tests passed (2). Single execution lock, tick gate, resource deadlines, injected scheduler and recovery witness. Connect schedule to integrated worker in F. Next C exact cash projection, D workflows, E research, F UI and verification.
+
+C settlement batch and allocator passed 5 tests. Seal before risk registration. No mid-run external postings, FX or overnight execution. Next D instructions and income, E research, F worker wiring and final checks.
