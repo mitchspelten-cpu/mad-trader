@@ -2,7 +2,7 @@
 
 Branch `task-008-strategy-learning` starts at reviewed commit `9276437375a0b48a51c355d95047ba95edb2276b`.
 
-**Research decision — retain strategy.1.** Both selected variants lagged the baseline in their held-out sessions. Each had one held-out session and one closed trade. Both returned `INSUFFICIENT_EVIDENCE`. Neither received approval or activation. A separate controlled acceptance demonstration exercised the operator workflow using a deliberately favorable synthetic path and reduced sample thresholds.
+**Research decision | retain strategy.1.** Both selected variants lagged the baseline in their held-out sessions. Each had one held-out session and one closed trade. Both returned `INSUFFICIENT_EVIDENCE`. Neither received approval or activation. A separate controlled acceptance demonstration exercised the operator workflow using a deliberately favorable synthetic path and reduced sample thresholds.
 
 ## Reproduction
 
@@ -84,7 +84,7 @@ Defaults per Lab are six candidates, 80 evaluations and 1,200 observation slots.
 
 A measured Python 3.12.14 run of the full example took 13.95 seconds and occupied 21,016,576 bytes across temporary SQLite files. Compact report JSON was 562,489 bytes before the envelope. Machine-dependent measurements are excluded from the canonical digest. The tested environment used no additional packages or paid APIs.
 
-The final Python 3.12.14 regression run passed all 503 cases in 75.744 seconds, including the 482 inherited cases and 21 new cases. A socket audit hook blocked Python networking and a deliberate probe verified the guard. All seven demos ran twice and matched byte for byte. The original MIT license and attribution remain unchanged.
+Before the last report edit, the Python 3.12.14 regression run passed all 503 cases in 75.744 seconds, including the 482 inherited cases and 21 new cases. The published commit then passed 502 of 503 tests because the edited report introduced prohibited punctuation. Task 009 maintenance removes that punctuation and adds the subsequent product scope document to the explicit root list. A socket audit hook blocked Python networking and a deliberate probe verified the guard. All seven demos ran twice and matched byte for byte. The original MIT license and attribution remain unchanged.
 
 The CLI reports SHA-256 over sorted, compact UTF-8 JSON. It replays every primary hypothesis through the recorded provider and repeats one completed training evaluation on a new ledger. The historical strategy.1 agent demo and all five earlier CLI digests remain unchanged.
 

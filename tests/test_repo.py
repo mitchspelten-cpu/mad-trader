@@ -43,7 +43,7 @@ class Repo(unittest.TestCase):
         additions = [
             "AGENTS.md", "ARCHITECTURE.md", "COST_ESTIMATE.md", "PROJECT_SPEC.md",
             "REPOSITORY_AUDIT.md", "ROADMAP.md", "SECURITY.md", "TASK_002_REPORT.md",
-            "DESIGN_SYSTEM.md", "UI_SPEC.md",
+            "PRODUCT_SCOPE_EXTENSION.md", "DESIGN_SYSTEM.md", "UI_SPEC.md",
             "TASK_003_REPORT.md",
             "TASK_004_REPORT.md",
             "TASK_005_REPORT.md", "TASK_006_REPORT.md", "TASK_007_REPORT.md", "TASK_008_REPORT.md",
