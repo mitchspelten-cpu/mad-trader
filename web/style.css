@@ -1009,3 +1009,32 @@ table .identity {
   white-space: nowrap;
   max-width: none;
 }
+.unified {
+  border-left: 3px solid var(--blue);
+  margin-bottom: 16px;
+}
+.unified strong {
+  color: var(--yellow);
+}
+.unified .line,
+.unified .row {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.unified .facts {
+  margin: 14px 0;
+}
+.ownerGate {
+  margin: 14vh auto;
+  width: min(92vw, 400px);
+  padding: 32px;
+  border-top: 3px solid var(--blue);
+}
+.ownerGate input,
+.ownerGate button {
+  width: 100%;
+  margin-top: 12px;
+}
+.ownerGate form {
+  margin-top: 24px;
+}

@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import time
+import threading
 from uuid import uuid4
 
 from .store import db, initialize, now
@@ -14,12 +15,16 @@ TLS = os.environ.get("MAD_MODE", "local") == "gateway"
 if os.environ.get("MAD_MODE","local") not in {"local","gateway"}:
     raise RuntimeError("Unknown security mode")
 HOSTS = {"mad.home.arpa"} if TLS else {"localhost:8765","127.0.0.1:8765"}
+if not TLS and os.environ.get("MAD_TEST_PORT")=="8766":
+    HOSTS = {"127.0.0.1:8766"}
+HASH_SLOT = threading.BoundedSemaphore(1)
 COOKIE = "__Host-mad" if TLS else "mad"
 RIGHTS = {"preferences":"display","research":"research","discard":"drafts",
           "instruction":"drafts","funding":"funding","start":"simulate","stop":"emergency",
-          "logout":"session","reconcile":"recovery","configure":"configuration",
+          "cancel":"confirm","quarantine":"recovery","logout":"session","reconcile":"recovery","configure":"configuration",
           "confirm":"confirm","authorize":"simulate","interrupt":"emergency"}
-OWNER = frozenset(RIGHTS.values()) | {"read"}  # No strategy promotion capability.
+OWNER = frozenset({"read","display","research","drafts","funding","simulate","emergency",
+                   "recovery","session","configuration","confirm"})  # No strategy promotion capability.
 
 
 def digest(value):
@@ -54,10 +59,12 @@ def login(password):
             audit(c,key,"anonymous","login","","blocked")
             return
         c.execute("INSERT INTO attempts VALUES(?)",(time.time(),))
-    valid = hmac.compare_digest(derive(password,owner[0]),owner[1])
+    with HASH_SLOT:
+        valid = hmac.compare_digest(derive(password,owner[0]),owner[1])
     with db() as c:
         audit(c,key,"owner" if valid else "anonymous","login","","success" if valid else "invalid")
         if valid:
+            c.execute("DELETE FROM attempts")
             token = secrets.token_urlsafe(32)
             csrf = secrets.token_urlsafe(32)
             c.execute("DELETE FROM sessions WHERE expires<=?",(time.time(),))
@@ -78,7 +85,7 @@ def admit(request, action, body):
     allowed = valid and RIGHTS.get(action) in OWNER and re.fullmatch("[a-f0-9]{32}",key)
     with db() as c:
         if not allowed:
-            audit(c,uuid4().hex,"anonymous",action,"","rejected")
+            audit(c,uuid4().hex,"anonymous",action if action in RIGHTS else "unknown","","rejected")
             return 403 if row else 401
         if not c.execute("INSERT OR IGNORE INTO commands VALUES(?,?,?,?,?,?,?)",
                          (key,now(),"owner",action,hashlib.sha256(body).hexdigest(),"allow","pending")).rowcount:
@@ -87,6 +94,9 @@ def admit(request, action, body):
 
 if __name__ == "__main__":
     initialize()
+    import sys
+    if not sys.stdin.isatty():
+        raise SystemExit("Use a private terminal")
     password = getpass.getpass("Enroll local owner (15 to 128 characters): ")
     if password != getpass.getpass("Confirm password: "):
         raise SystemExit("Passwords differ")

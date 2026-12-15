@@ -43,8 +43,9 @@ export function Compose({ funding = false }: { funding?: boolean }) {
     : {
         ...base,
         target: "Amount",
-        instrument: "",
-        budget: "",
+        instrument: link?.symbol || "",
+        budget: link?.budget || "",
+        currency: link?.currency || "USD",
         funding: "Future deposit",
         reference: "",
         constraints: "",
@@ -81,7 +82,7 @@ export function Compose({ funding = false }: { funding?: boolean }) {
         <p>
           {funding
             ? "No broker connected. Drafts create no available cash."
-            : "An owner preference cannot override risk controls. Authentication and submission are unavailable."}
+            : "An owner preference cannot override risk controls. Manual drafts cannot be submitted. Only the reviewed synthetic fixture can run."}
         </p>
         <div className="steps">
           <b>01 · {funding ? "Funding intent" : "Terms"}</b>
@@ -207,7 +208,7 @@ export function Compose({ funding = false }: { funding?: boolean }) {
   );
 }
 export function Ask() {
-  const { go, mutate, setLink } = useApp(),
+  const { go, mutate, setLink, catalog, inspect } = useApp(),
     [message, set] = useState("");
   return (
     <>
@@ -217,8 +218,8 @@ export function Ask() {
           <h2>Research notebook</h2>
         </div>
         <p>
-          Local drafts only. External research and language models are
-          unavailable. Do not enter credentials.
+          Use PINE or BASK for a synthetic report. External research and
+          language models are unavailable. Do not enter credentials.
         </p>
         {[
           "I am interested in KLM shares. Research whether this is a sensible investment.",
@@ -269,6 +270,32 @@ export function Ask() {
       </section>
       <section>
         <h2>Local questions</h2>
+        {catalog.drafts
+          .filter((d: Row) => d.kind === "research" && d.analysis)
+          .map((d: Row) => (
+            <div key={d.id}>
+              <h3>
+                {d.analysis.intent} · {d.analysis.consensus}
+              </h3>
+              <p>{d.analysis.missing}</p>
+              <button
+                className="link"
+                onClick={() => inspect({ ...d.analysis, proposal: d.proposal })}
+              >
+                Research evidence ↗
+              </button>
+              {d.proposal && (
+                <button
+                  onClick={() => {
+                    setLink(d.proposal);
+                    go(d.analysis.intent === "Funding intent" ? 11 : 9);
+                  }}
+                >
+                  Review draft
+                </button>
+              )}
+            </div>
+          ))}
         <Drafts kind="research" />
       </section>
     </>
@@ -279,7 +306,10 @@ export function Settings() {
   return (
     <>
       <section>
-        <button onClick={()=>api("logout",{}).then(()=>location.reload())}>Sign out</button><h2>Display preferences</h2>
+        <button onClick={() => api("logout", {}).then(() => location.reload())}>
+          Sign out
+        </button>
+        <h2>Display preferences</h2>
         <p>Saved locally. Changes apply to presentation only.</p>
         <div className="fields">
           {Object.entries({

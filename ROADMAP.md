@@ -66,3 +66,7 @@ Review the [local app](TASK_009_REPORT.md) before further work. Task 010 remains
 ## Task 009.1 | Review sequence
 
 Verify Mission Control, restored preferences, the compact selector and Learning Lab archive. Review the [proposed LXC trial](DEPLOYMENT_READINESS.md) before any deployment. Task 010 retains worker isolation, authenticated controls, recovery and allocation work. Task 011 remains gated paper integration with verified funding capabilities. Task 012 retains independent validation, recovery drills and readiness assessment.
+
+## Task 010 | Independent review gate
+
+Review TASK_010_REPORT.md, the offline evidence, worker termination, reporting corrections and restore procedures. Before expanding beyond the fixture, require independent security review, an independently retained recovery witness, actual Linux amd64 staging and measured resource bounds. Keep blind learning, strategy activation, live data, paid models, payments and broker access disabled. A possible Task 011 begins with separately authorized paper adapter contracts and read-only reconciliation fixtures. No activation is implied.

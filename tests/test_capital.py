@@ -48,3 +48,18 @@ class Capital(unittest.TestCase):
         from mad_trader.app.capital import period_irr
         self.assertEqual(period_irr(100,132,[(1,10)],2),F(1,10))
         self.assertIsNone(period_irr(100,132,[(1,None)],2))
+
+    def test_future_and_unsettled(self):
+        from datetime import timedelta
+        with self.assertRaises(ValueError):
+            self.account.post(replace(self.event,settled=OPEN+timedelta(days=1)),OPEN)
+        self.assertEqual(self.account.cash,0)
+
+    def test_withdrawal(self):
+        a=self.account
+        a.post(self.event,OPEN)
+        withdrawal=replace(self.event,id="withdrawal",kind="withdrawal",reference="withdrawal")
+        with self.assertRaises(ValueError):
+            a.post(replace(withdrawal,amount="21"),OPEN)
+        a.post(withdrawal,OPEN)
+        self.assertEqual(a.available,0)

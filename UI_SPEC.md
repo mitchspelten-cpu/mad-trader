@@ -128,3 +128,7 @@ Productivity periods use Europe/Amsterdam by default. Calendar uses today's loca
 ## Task 009.1 | Dataset navigation
 
 Open Mission Control at the root. Restore a valid selection across routes and reloads, defaulting to AI Agents when no valid selection exists. A saved historical result never starts a worker. Changing the header dataset preserves the page and independent drafts. Only Learning Lab contains the Recorded experiments subsection, Run research and Start simulation. Keep all seven archive names in full. An empty catalog shows an installation hint. Prioritize equity, net return, available and invested cash, four books, productivity and linked evidence. Retain the stop and historical context at compact widths.
+
+## Task 010 | Authenticated simulation
+
+The sign-in gate precedes all private data. Settings allows logout. Executive Orders separates one synthetic instruction from inert manual drafts. Confirmation freezes the fixture and limits. A second action starts the bounded session. Show emergency intervention in the persistent header. Distinguish pending delivery from a verified halt. Unified session values appear above historical recordings and link to their own evidence. Risk Center supports terminal quarantine only. Ask MAD research drafts show missing evidence and a structured report. No large shared archive returns.

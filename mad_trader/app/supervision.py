@@ -2,6 +2,7 @@
 import fcntl
 import json
 import sqlite3
+import os
 from contextlib import contextmanager, closing
 from datetime import datetime, UTC
 from pathlib import Path
@@ -15,7 +16,7 @@ STOP = "Emergency stop requested"
 HALT = "Emergency stopped"
 CHECK = "Reconciliation required"
 TRANSITIONS = {
-    "Unconfigured":{"Ready"}, "Ready":{"Monitoring",STOP},
+    "Unconfigured":{"Ready"}, "Ready":{"Monitoring",STOP,"Canceled"}, "Canceled":set(),
     **{s:ACTIVE|{"Paused","Degraded","Failed",STOP,CHECK} for s in ACTIVE},
     "Paused":{STOP,CHECK}, "Degraded":{STOP,CHECK}, "Failed":{STOP,CHECK},
     STOP:{HALT,"Stop unconfirmed"}, "Stop unconfirmed":{STOP,CHECK},
@@ -57,12 +58,16 @@ class Control:
         self.root = Path(root)
         self.path = self.root/"control.sqlite"
         self.witness = self.root/"control.tip"
+        if os.environ.get("MAD_WITNESS") and self.root==Path(os.environ["MAD_HOME"]).resolve():
+            self.witness = Path(os.environ["MAD_WITNESS"])/"control.tip"
+            require(self.witness.is_absolute() and not self.witness.resolve().is_relative_to(self.root),
+                    "independent witness required")
 
-    def initialize(self):
+    def initialize(self,config=None):
         require(not self.path.exists() and not self.witness.exists(),"existing session")
         with closing(sqlite3.connect(self.path)) as c,c:
             c.execute("CREATE TABLE history(body TEXT,tip TEXT)")
-        self.append("Ready",{"release":"010"},initial=True)
+        self.append("Ready",config or {"release":"010"},initial=True)
 
     @contextmanager
     def transaction(self):
@@ -98,7 +103,6 @@ class Control:
             c.execute("INSERT INTO history VALUES(?,?)",(body,tip))
             # Advance independent witness first. An incomplete transaction blocks readmission.
             with self.witness.open("w") as out:
-                import os
                 out.write(tip)
                 out.flush()
                 os.fsync(out.fileno())

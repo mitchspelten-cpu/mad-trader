@@ -66,3 +66,7 @@ The [interactive application](TASK_009_REPORT.md) connects seven recorded demons
 ## Task 009.1 | Acceptance and hosting choice
 
 The primary experience is Mission Control. Use the last valid selection or AI Agents and keep historical synthetic data distinct from actual holdings. Archive management belongs in Learning Lab. The owner selected self-hosting on a Dell Wyse 5070 Slim. A 4 GB trial would run MAD Trader alone. Upgrade to 8 GB before considering Home Assistant in a separate VM. See [deployment gates](DEPLOYMENT_READINESS.md).
+
+## Task 010 | Authorized offline demonstration
+
+Preserve the eleven destinations and four independent research books. A separate unified synthetic USD session permits one owner-reviewed PINE instruction and a fixed synthetic transfer. The owner selects a reserve, research cadence and request bound before confirming. Authorization is a separate action. The session stops permanently. Manual drafts and unresolved identities remain inert. PINE and BASK are synthetic. Ask MAD creates local reports and labeled intents, never external research, an order authorization or a payment. Only synthetic intraday entries are supported. Operational activation remains prohibited.

@@ -59,6 +59,7 @@ class Account:
     earmarks: dict = field(default_factory=dict)
     holds: dict = field(default_factory=dict)
     spent: dict = field(default_factory=dict)
+    proceeds: dict = field(default_factory=dict)
     sealed: bool = False
     blocked: bool = False
 
@@ -97,7 +98,7 @@ class Account:
 
     @property
     def cash(self):
-        return self.settled-sum(x[2] for x in self.spent.values())
+        return self.settled+sum(self.proceeds.values())-sum(x[2] for x in self.spent.values())
 
     @property
     def available(self):

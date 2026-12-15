@@ -13,3 +13,5 @@ C settlement batch and allocator passed 5 tests. Seal before risk registration. 
 D passed 5 workflow checks. Authentication and synthetic execution join these contracts in F. No funding handoff. Next E providers, then F integrated demonstration, deployment preparation and tests.
 
 E passed 4 provider tests after correcting a test syntax typo. Only offline transports. Budgets scoped to a desk. Next F connect sessions, reporting, browser and deployment gates. Run all tests and seven digests.
+
+F integrated. Chrome passed after fixing Ask MAD serialization. Recovery kill, real stop race, encrypted backup, native Mac preflight and deterministic demo passed. No Linux amd64 or Dell available. Next verify the final commit, seven digests, production build and expanded suite. See TASK_010_REPORT.md.

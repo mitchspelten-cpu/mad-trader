@@ -2,6 +2,10 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
+if [[ "$(uname -s)" == Linux && -z "${MAD_HOME:-}" ]]; then
+  echo "Set an explicit private MAD_HOME on Linux" >&2
+  exit 1
+fi
 export MAD_HOME="${MAD_HOME:-$HOME/Library/Application Support/MAD Trader}"
 export PYTHONDONTWRITEBYTECODE=1
 export npm_config_audit=false npm_config_fund=false npm_config_update_notifier=false
@@ -33,12 +37,14 @@ fi
 "$py" -c 'import sys,fastapi,uvicorn,httpx,zoneinfo; assert sys.version_info[:2]==(3,12), "Use Python 3.12"; zoneinfo.ZoneInfo("Europe/Amsterdam"); zoneinfo.ZoneInfo("America/New_York")'
 case "${1:-}" in
   setup) "$py" -m pip check; exit ;;
+  integrated) exec "$py" -B -m mad_trader.app.demo ;;
   enroll) exec "$py" -B -m mad_trader.app.auth ;;
   record) exec "$py" -B -m mad_trader.app.record ;;
   test)
     check_node
     sync_web
     (
+      unset MAD_MODE MAD_TEST_PORT MAD_WITNESS
       export PYTHONPATH="$PWD/web/offline"
       probe=0
       "$py" -B -c 'import socket; socket.socket()' 2>/dev/null || probe=$?
@@ -49,10 +55,10 @@ case "${1:-}" in
     npm run check
     npm test
     exit ;;
-  browser) check_node; sync_web; cd "$ui"; npm run browser; exit ;;
+  browser) check_node; sync_web; exec "$py" -B -m web.browser_check; exit ;;
   dev|build) check_node; sync_web; (cd "$ui" && npm run build); [[ "$1" != build ]] || exit 0 ;;
   start) ;;
-  *) echo "Use setup, record, dev, build, start, test or browser"; exit 1 ;;
+  *) echo "Use setup, enroll, integrated, record, dev, build, start, test or browser"; exit 1 ;;
 esac
 [[ -s "$ui/dist/index.html" ]] || { echo "Run bash web/mad build"; exit 1; }
-exec "$py" -B -m uvicorn mad_trader.app.api:app --host 127.0.0.1 --port 8765 --no-proxy-headers --no-access-log
+exec "$py" -B -m uvicorn mad_trader.app.api:app --host 127.0.0.1 --port "${MAD_TEST_PORT:-8765}" --no-proxy-headers --no-access-log

@@ -147,7 +147,7 @@ class Desk:
     def assess(self,symbol,items,at):
         eligible = [e for e in items if e.eligible(symbol,at) and e.category=="fact"
                     and e.kind=="price" and e.source=="synthetic" and re.fullmatch(r"[0-9.]{1,12}",e.value)]
-        if len(eligible)!=1 or number(eligible[0].value)<=0:
+        if len(eligible)!=1 or not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,8})?",eligible[0].value) or number(eligible[0].value)<=0:
             return dict(consensus="abstain",missing="Unique fresh synthetic price required")
         e = eligible[0]
         frame = dict(symbol=symbol,price=e.value,at=e.available,ref=identifier(e.provenance))
@@ -166,7 +166,7 @@ class Desk:
                     missing="No external fundamentals, news, trend history or valuation")
 
 
-def ask(message,at):
+def ask(message,at,desk=None,price=None):
     tokens = set(re.findall(r"[A-Z0-9]+",message.upper()))
     names = tokens.intersection(LISTINGS)
     action = next((name for word,name in (("buy","Executive Order draft"),("deposit","Funding intent"),
@@ -176,6 +176,18 @@ def ask(message,at):
         return dict(intent=action,missing="Resolve one synthetic symbol, PINE or BASK. External research unavailable.",
                     consensus="abstain")
     symbol = names.pop()
-    price = {"PINE":"10","BASK":"8"}[symbol]
+    price = price or {"PINE":"10","BASK":"8"}[symbol]
     item = Evidence("synthetic",symbol,"price",at,at,"fixture."+symbol,price)
-    return dict(intent=action,identity=LISTINGS[symbol],**Desk().assess(symbol,[item],at))
+    return dict(intent=action,identity=LISTINGS[symbol],**(desk or Desk()).assess(symbol,[item],at))
+
+
+def structured_request(message):
+    """Parse only draft fields. Preserve unresolved identity for human review."""
+    tokens = set(re.findall(r"[A-Z0-9]+",message.upper()))
+    names = tokens.intersection(LISTINGS)
+    amounts = re.findall(r"\b(USD|EUR)\s+([0-9]{1,10}(?:\.[0-9]{1,2})?)\b",message.upper())
+    symbol = next(iter(names)) if len(names)==1 else None
+    currency,budget = amounts[0] if len(amounts)==1 else (None,None)
+    return dict(symbol=symbol,listing=LISTINGS.get(symbol),currency=currency,budget=budget,
+                reference="Future deposit" if "DEPOSIT" in tokens else None,
+                confirmation="Unconfirmed",execution="Disabled")

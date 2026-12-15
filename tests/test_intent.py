@@ -49,3 +49,13 @@ class Workflow(unittest.TestCase):
         self.assertEqual(d.income(self.a,OPEN)["paid"],5)
         self.a.sealed=True
         self.assertFalse(d.reinvest(self.a,"original","PINE","0.01","10"))
+
+    def test_original_and_alternatives(self):
+        for dest,symbol in (("original","PINE"),("existing","BASK"),("new","BASK"),("strategy","PINE")):
+            a=Account()
+            a.post(replace(self.e,reference="opening"),OPEN)
+            d=Dividend("future","PINE",OPEN,OPEN,"6","1")
+            d.receipt(a,replace(self.e,kind="dividend",id="new",amount="5"),OPEN)
+            a.sealed=True
+            self.assertTrue(d.reinvest(a,dest,symbol,"0.2","10",held={"BASK"},approved={"PINE","BASK"}))
+            self.assertEqual(str(d.income(a,OPEN)["reserved"]),"201/100")

@@ -1,0 +1,46 @@
+[Unit]
+Description=MAD Trader offline research
+After=local-fs.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=mad-trader
+Group=mad-trader
+WorkingDirectory=/opt/mad/current
+StateDirectory=mad-trader mad-witness
+StateDirectoryMode=0700
+Environment=MAD_HOME=/var/lib/mad-trader
+Environment=MAD_WITNESS=/var/lib/mad-witness
+Environment=MAD_MODE=gateway
+ExecStartPre=/opt/mad/venv/bin/python -B -m web.deploy.probe
+ExecStart=/opt/mad/venv/bin/python -B -m uvicorn mad_trader.app.api:app --host 127.0.0.1 --port 8765 --no-proxy-headers --no-access-log --log-level warning
+Restart=on-failure
+RestartSec=30s
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+MemoryHigh=640M
+MemoryMax=768M
+CPUQuota=100%
+TasksMax=48
+StandardOutput=journal
+StandardError=journal
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=30
+
+[Install]
+WantedBy=multi-user.target

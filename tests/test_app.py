@@ -134,6 +134,26 @@ class Local(unittest.TestCase):
         self.assertIsNone(metrics["Decisions"])
         self.assertEqual(result.digest,api.snapshot("simulate").digest)
 
+    def test_event_attribution(self):
+        metrics={m.name:m.value for m in api.analytics("agents",Filters()).metrics}
+        self.assertEqual([metrics[k] for k in ("Opportunities analyzed","Individual assessments",
+                         "Consensus outcomes","Decisions")],["9","27","9","36"])
+        unsupported=api.analytics("agents",Filters(strategy="not-recorded"))
+        self.assertTrue(all(m.value is None for m in unsupported.metrics))
+        _,data=store.load("portfolio")
+        view=project("portfolio",data)
+        rows=view["groups"]["Dividends"]
+        for row in rows:
+            row.update(paid=False,paid_at=None)
+        result=productivity("portfolio",view,Filters())
+        self.assertEqual(result["metrics"][-1]["value"],"0.00 USD")
+        for row in rows:
+            row.update(paid=True,paid_at="2026-03-11T00:00:00Z")
+        result=productivity("portfolio",view,Filters(period="Custom",zone="UTC",
+            start=date(2026,3,10),end=date(2026,3,11)))
+        self.assertEqual(result["metrics"][-1]["value"],"0.00 USD")
+        self.assertEqual(result["metrics"][-3]["value"],"0.40 USD")
+
     def test_isolation(self):
         for anchor,expected in [("Simulation","9"),("Calendar","0")]:
             with patch("mad_trader.app.views.bounds",wraps=bounds) as clock:

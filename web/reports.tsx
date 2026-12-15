@@ -231,8 +231,7 @@ export function Capital() {
           <Empty />
         )}
         <p>
-          Deposits, external flows and broker reconciliation unavailable. No
-          money moves in this application.
+          These research books exclude unified deposits. No real money moves.
         </p>
       </section>
       <section>
@@ -240,10 +239,10 @@ export function Capital() {
         <Drafts kind="funding" />
       </section>
       <section>
-        <h2>Planned allocation controls</h2>
+        <h2>Separate research portfolios</h2>
         <p>
-          Strategy sleeves · Reserves · Horizons · Settled capital deployment ·
-          Executive Order earmarks
+          The synthetic session tracks strategy costs and earmarked cash
+          separately.
         </p>
       </section>
     </>
@@ -273,10 +272,10 @@ export function Dividends() {
         <Pick kind="portfolio" />
       )}
       <section>
-        <h2>Planned reporting</h2>
+        <h2>Historical scope</h2>
         <p>
-          Gross and net breakdown, withholding, reinvestment history,
-          preferences and residual cash are unavailable.
+          Historical reports retain their original income events. Only the
+          unified fixture models withholding and reinvestment.
         </p>
       </section>
     </>

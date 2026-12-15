@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { pages } from "./format.mjs";
-test.use({ channel: "chrome", baseURL: "http://127.0.0.1:8765" });
+test.use({ channel: "chrome", baseURL: "http://127.0.0.1:8766" });
 test.setTimeout(100000);
 test("offline workspace and evidence", async ({ page }) => {
   const errors = [];
@@ -18,6 +18,12 @@ test("offline workspace and evidence", async ({ page }) => {
       : route.abort(),
   );
 
+  await page.goto("/");
+  await page.getByLabel("Owner password").waitFor();
+  await page.screenshot({ path: "screens/login.png" });
+  await page.getByLabel("Owner password").fill(process.env.MAD_BROWSER_FIXTURE);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("h1")).toHaveText("Mission Control");
   const initial = await (await page.request.get("/api/v1/catalog")).json();
   expect(
     initial.drafts,
@@ -260,5 +266,42 @@ test("offline workspace and evidence", async ({ page }) => {
   await go(0);
   await choose("agents");
   await expect(page.locator(".metrics")).toBeVisible();
+  await go(9);
+  await shot("instruction-review");
+  await btn("Confirm synthetic instruction").click();
+  await btn("Authorize offline session").click();
+  await expect(page.locator("header .stop")).toBeEnabled();
+  await page.reload();
+  await expect(page.locator(".unified")).toContainText("Emergency stopped", {
+    timeout: 20000,
+  });
+  await go(0);
+  await expect(page.locator(".unified")).toContainText("99.3468 USD");
+  await go(4);
+  await expect(page.locator(".unified")).toContainText("73.9740 USD");
+  await go(5);
+  await expect(page.locator(".unified")).toContainText("1.6132 USD");
+  await go(8);
+  await page.getByLabel("Research request").fill("Monitor PINE");
+  await btn("Save research draft").click();
+  await expect(page.getByText("Monitoring intent · buy")).toBeVisible();
+  await shot("ask-evidence");
+  await btn("Cancel draft").last().click();
+  for (const n of [0, 1, 4, 5, 9, 10]) {
+    await go(n);
+    await page.screenshot({ path: "screens/unified-" + n + ".png" });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await go(0);
+  await shot("mobile-unified");
+  await go(10);
+  await btn("Sign out").click();
+  await expect(page.getByLabel("Owner password")).toBeVisible();
   expect(errors).toEqual([]);
+  await page.getByLabel("Owner password").fill(process.env.MAD_BROWSER_FIXTURE);
+  await btn("Sign in").click();
+  await expect(page.locator("header")).toBeVisible();
+  await page.context().clearCookies();
+  await expect(page.getByLabel("Owner password")).toBeVisible();
+  expect(errors.every((e) => e.endsWith(" 401"))).toBeTruthy();
 });

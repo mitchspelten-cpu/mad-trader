@@ -87,3 +87,12 @@ export function resolveDataset(runs, selected) {
   const archived = runs.filter((r) => r.state === "recorded" && r.digest);
   return prior ?? archived.find((r) => r.id === "agents") ?? archived[0];
 }
+
+export function intervention(state, pending, disconnected) {
+  if (disconnected || pending === "failed" || state === "Stop unconfirmed")
+    return "Stop unconfirmed";
+  if (pending === "sending" || state === "Emergency stop requested")
+    return "Stop requested";
+  if (state === "Emergency stopped") return "Stopped";
+  return "Emergency stop";
+}

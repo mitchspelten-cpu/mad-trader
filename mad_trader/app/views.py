@@ -121,6 +121,7 @@ def project(kind,raw):
                 add("Registry",item=k,details=v)
         for k,v in raw["stress"].items():
             add("Stress",scenario=k,details=v)
+        add("Readiness",eligible=False,reason="Diagnostics not independently validated. Blind custody unavailable.")
         fixture = raw["acceptance_fixture"]
         add("Fixture",label=fixture["label"],activated=fixture["activated"],
             rolled_back=fixture["rolled_back"],outcome=fixture["fold"]["outcome"])
@@ -228,7 +229,7 @@ def productivity(kind, view, q):
     fills = unique(select("Fills"),"fill")
     closed = select("Closed trades")
     risk = select("Risk")
-    dividends = select("Dividends","paid_at")
+    dividends = [d for d in select("Dividends","paid_at") if d.get("paid") is True]
     execution = kind in ("agents","simulate")
     metrics = []
 

@@ -1,0 +1,11 @@
+# Private DNS only. Validate the CA and limit the gateway to the private interface.
+https://mad.home.arpa {
+    tls internal
+    @private remote_ip private_ranges
+    handle @private {
+        reverse_proxy 127.0.0.1:8765 {
+            header_up Host mad.home.arpa
+        }
+    }
+    respond 403
+}

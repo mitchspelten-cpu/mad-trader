@@ -103,3 +103,38 @@ Check from a second console **inside the container** with `curl --fail http://12
 - Before an update, back up and stage a separate immutable commit, compatible environment and paired UI. Test with a disposable copy. During maintenance switch components together, check health, all seven digests and durable stop behavior. Roll back to the prior matching release and runtime with compatible data. If schema restoration is required, restore into a new isolated directory, verify each database with `PRAGMA integrity_check`, reconcile against newer activity and keep writes disabled until explicit approval. Never combine unrelated database generations.
 
 **Decision gate.** Linux staging, RAM testing, operator authentication, secure access, independent recovery checkpoints and a successful restore drill are outstanding. No public deployment or automatic trading restart is approved.
+
+## Task 010 | Staging procedure only
+
+No guest was created. No system service or network gateway was installed. The probe passed on macOS arm64 with Python 3.12.14 and SQLite 3.53.1. Linux amd64, LXC controls, Caddy, systemd units, encrypted storage, pressure behavior and power loss require a separate staging review.
+
+### Reproducible staging plan
+
+1. After approval, provision the unprivileged Debian amd64 guest with two visible CPU cores, one core of quota, 1 GiB RAM and 16 GiB storage. Use a private volume for state and an independently retained witness volume. On the 8 GB host begin at 2 GiB and remeasure before changes. Reserve host and future Home Assistant capacity. No local LLM.
+2. On a separate trusted build machine use a verified pinned uv executable and its managed CPython release. Record the uv version, binary checksum, interpreter build checksum, Python patch, wheel hashes and Git revision in the release inventory. Install Debian timezone data and the native runtime libraries required by that build. Do not change /usr/bin/python3. The following candidate commands require verification on Debian. Reject an unavailable or unverified artifact. Build the wheelhouse on matching Linux amd64, never macOS.
+
+```sh
+export UV_PYTHON_INSTALL_DIR=/opt/mad/python
+uv python install 3.12.14 --no-bin
+uv venv --managed-python --python 3.12.14 /opt/mad/venv
+uv pip install --python /opt/mad/venv/bin/python --no-index --find-links /opt/mad/wheels -r web/requirements.lock
+uv pip check --python /opt/mad/venv/bin/python
+```
+
+3. Use a locked non-login account named mad-trader. Keep /opt/mad/current, the interpreter, venv and release artifacts root owned. Make /var/lib/mad-trader and /var/lib/mad-witness private to that account, mode 0700. Set MAD_HOME and MAD_WITNESS to those two distinct absolute paths. Never snapshot the witness together with the guest. Keep an independent record of the latest verified witness and release. A co-restored witness cannot detect rollback.
+4. Build using the pinned web lockfile on a trusted builder. Transfer only the verified contents of MAD_HOME/web/dist plus the Python release. Verify the manifest against an independent digest before staging. Mount static files read-only at /var/lib/mad-trader/web/dist. No Node runtime, native node_modules or Mac environment is needed by the service. Enroll from the private service terminal with /opt/mad/venv/bin/python -B -m mad_trader.app.auth. Run the same interpreter with -m web.deploy.probe as that identity. Require successful SQLite, native extension, timezone, lock, spawn and private directory checks. Repeat offline tests and all digest checks on matching staging hardware.
+5. Inspect web/deploy/mad-trader.service and mad-check.service with systemd-analyze verify and verify mad-check.timer. Check cgroup and network restriction support inside the container. Stop staging on missing isolation. The timer checks session service availability, disk headroom and cgroup memory events. Alert on failures, memory.high activity, OOM events and less than 1 GiB free. It cannot certify execution health. Limit journald to 100 MiB and seven days on a dedicated guest. Confirm rotation, disable request body and access logs, and inspect failure logs before use. Verify SIGINT handling, restart throttling and the durable stop under actual power interruption.
+6. Review web/deploy/Caddyfile separately. Use private DNS mad.home.arpa, a trusted internal CA, private interface binding and an allowlist firewall restricted to the owner's approved devices. No public DNS, port forwarding or direct client access to Uvicorn. Run Caddy separately on the same guest. Gateway mode requires the exact HTTPS Origin on commands and Secure host-only cookies. Deny direct access even on the LAN. Verify certificate renewal, Host rejection, CSRF, revocation and log redaction before any activation.
+
+### Cold backup and restore drill
+
+Stop the service and all writers. Check independent risk receipts, reconcile all reservations and record the current external witness, authenticated configuration, release SHA, artifact manifest and latest command evidence independently. Keep the backup decryption key offline. Use a public RSA encryption certificate, a private scratch filesystem and umask 077. No private key belongs on the guest. The following commands illustrate separate backup and verification hosts.
+
+```sh
+python -B -m mad_trader.app.backup save "$ARCHIVE" "$PUBLIC_CERT" "$RELEASE_SHA"
+python -B -m mad_trader.app.backup verify "$ARCHIVE" "$EXPECTED_SHA256" "$OFFLINE_KEY" "$RELEASE_SHA" "$NEW_DIRECTORY" "$LATEST_TIP"
+```
+
+The save command requires exclusive locks and a terminal or unconfigured workspace. It uses SQLite backup for each database, removes sessions, preserves the owner verifier and preferences, hashes snapshots and encrypts the archive with OpenSSL CMS AES-256. Store ciphertext on independent media. Authenticate the printed SHA-256 through separate trusted storage. CBC encryption alone does not authenticate a backup. Use none for LATEST_TIP only for a verified never-configured workspace. Never take the expected tip or ciphertext digest from the restored archive. Preserve service definitions, configuration and static release separately. Do not copy session keys, private certificates or runtime environments.
+
+Verification requires a new directory. It enforces release and tip checks, file hashes and SQLite integrity. A QUARANTINE marker blocks application startup. Never overwrite current state. Independently compare every ledger, instruction, command and receipt with newer evidence, including work after the backup. Missing evidence, missing witness, incomplete restore or newer activity requires continued quarantine. Preserve the newer halt. No automatic release from quarantine is implemented. Roll back application artifacts only with a compatible verified schema, a fresh cold backup and separately approved recovery. Re-enroll or revoke compromised identity material under independent review. The automated test exercises ephemeral keys, integrity, stale tip rejection and quarantine on macOS. No disaster recovery or private network deployment is certified.

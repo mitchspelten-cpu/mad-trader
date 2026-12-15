@@ -66,3 +66,14 @@ test("an explicitly selected active run stays identifiable", () => {
   assert.equal(resolveDataset([active, ...recordings], "active"), active);
   assert.equal(resolveDataset([active, ...recordings], "").id, "agents");
 });
+
+import { intervention } from "./format.mjs";
+test("lost acknowledgement dominates prior state", () => {
+  assert.equal(intervention("Emergency stopped", "", true), "Stop unconfirmed");
+  assert.equal(intervention("Running", "failed", false), "Stop unconfirmed");
+  assert.equal(
+    intervention("Emergency stop requested", "", false),
+    "Stop requested",
+  );
+  assert.equal(intervention("Emergency stopped", "", false), "Stopped");
+});

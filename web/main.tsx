@@ -22,7 +22,8 @@ import {
   History,
 } from "lucide-react";
 import {
-  api, identify,
+  api,
+  identify,
   Context,
   date,
   Empty,
@@ -36,7 +37,7 @@ import {
 import { Equity } from "./dashboard";
 import { Agents, Capital, Dividends, Floor, Learning, Risk } from "./reports";
 import { Ask, Compose, Settings } from "./drafts";
-import { pages, stopLabel, resolveDataset } from "./format.mjs";
+import { intervention, pages, stopLabel, resolveDataset } from "./format.mjs";
 import "./style.css";
 
 const icons = [
@@ -59,6 +60,7 @@ const route = () =>
       (p) => p.replaceAll(" ", "-") === location.hash.slice(1),
     ),
   );
+import { Unified } from "./unified";
 function App() {
   const [invalid, rejectDataset] = useState<string>();
   const [page, setPage] = useState(route),
@@ -169,7 +171,22 @@ function App() {
       go(kind === "learn" ? 7 : 0);
     }
   }
+  const operating = catalog?.unified?.state;
+  const working = [
+    "Monitoring",
+    "Running",
+    "Researching",
+    "Market closed",
+    "Emergency stop requested",
+    "Stop unconfirmed",
+    "Reconciliation required",
+  ].includes(operating);
   async function halt() {
+    if (working) {
+      stop("sending");
+      stop((await mutate("interrupt", {})) ? "" : "failed");
+      return;
+    }
     if (!live) return;
     stop(live.id);
     const ack = await mutate("stop", { id: live.id });
@@ -363,12 +380,20 @@ function App() {
               <span className="badge">Offline simulation</span>
               <button
                 className="stop"
-                disabled={!live}
+                disabled={!live && !working}
                 onClick={halt}
-                title={live ? "Stop " + live.id : "No active execution"}
+                title={
+                  working
+                    ? "Stop offline session"
+                    : live
+                      ? "Stop " + live.id
+                      : "No active execution"
+                }
               >
                 <Square size={13} fill="currentColor" />
-                {status}
+                {working || operating === "Emergency stopped"
+                  ? intervention(operating, pending, bad)
+                  : status}
               </button>
             </div>
             <div className="row tools">
@@ -475,14 +500,30 @@ function App() {
                     {archive ? "Research results" : "Recorded experiments"}
                   </button>
                   <button
-                    disabled={bad || !!active || !catalog}
+                    disabled={
+                      bad ||
+                      !!active ||
+                      !catalog ||
+                      !["Ready", "Unconfigured", "Canceled"].includes(operating) ||
+                      runs.some((r) =>
+                        ["failed", "interrupted"].includes(r.state),
+                      )
+                    }
                     onClick={() => start("simulate")}
                   >
                     <Play size={14} />
                     Start simulation
                   </button>
                   <button
-                    disabled={bad || !!active || !catalog}
+                    disabled={
+                      bad ||
+                      !!active ||
+                      !catalog ||
+                      !["Ready", "Unconfigured", "Canceled"].includes(operating) ||
+                      runs.some((r) =>
+                        ["failed", "interrupted"].includes(r.state),
+                      )
+                    }
                     onClick={() => start("learn")}
                   >
                     <FlaskConical size={15} />
@@ -491,6 +532,11 @@ function App() {
                 </div>
               )}
             </div>
+            {bad ? (
+              <p role="alert">Disconnected · State unconfirmed</p>
+            ) : (
+              <Unified page={page} />
+            )}
             {quality && !independent && !usingArchive && (
               <p className="warn">
                 Historical data gap · Review pending mark problems in Risk
@@ -570,23 +616,67 @@ function App() {
     </Context.Provider>
   );
 }
-function Gate(){
- const [state,set]=useState("Checking session")
- useEffect(()=>{
- const expire=()=>{identify("");set("Sign in")}
- window.addEventListener("expired",expire)
- api("session").then(s=>{identify(s.csrf||"");set(s.csrf?"active":s.enrolled?"Sign in":"Enroll")}).catch(()=>set("Offline"))
- return ()=>window.removeEventListener("expired",expire)
- },[])
- if(state==="active")return <App/>
- return <section style={{maxWidth:420,margin:"12vh auto",padding:28}}>
- <small>OFFLINE SIMULATION</small><h1>MAD Trader</h1>
- {state==="Enroll"?<p>Enroll the owner in your local terminal with <code>bash web/mad enroll</code>, then reload.</p>:state==="Sign in"||state==="Try again"?<form onSubmit={async e=>{
- e.preventDefault();const form=e.currentTarget;const password=new FormData(form).get("password");form.reset()
- try{identify((await api("login",{password})).csrf);set("active")}catch{set("Try again")}
- }}>
- <label>Owner password<input type="password" autoComplete="current-password" required name="password"/></label>
- <button className="primary">Sign in</button>{state==="Try again"&&<p role="alert">Sign-in failed. Check your password or retry in five minutes.</p>}</form>:state}
- </section>
+function Gate() {
+  const [state, set] = useState("Checking session");
+  useEffect(() => {
+    const expire = () => {
+      identify("");
+      set("Sign in");
+    };
+    window.addEventListener("expired", expire);
+    api("session")
+      .then((s) => {
+        identify(s.csrf || "");
+        set(s.csrf ? "active" : s.enrolled ? "Sign in" : "Enroll");
+      })
+      .catch(() => set("Offline"));
+    return () => window.removeEventListener("expired", expire);
+  }, []);
+  if (state === "active") return <App />;
+  return (
+    <section className="ownerGate">
+      <small>OFFLINE SIMULATION</small>
+      <h1>MAD Trader</h1>
+      {state === "Enroll" ? (
+        <p>
+          Enroll the owner in your local terminal with{" "}
+          <code>bash web/mad enroll</code>, then reload.
+        </p>
+      ) : state === "Sign in" || state === "Try again" ? (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const password = new FormData(form).get("password");
+            form.reset();
+            try {
+              identify((await api("login", { password })).csrf);
+              set("active");
+            } catch {
+              set("Try again");
+            }
+          }}
+        >
+          <label>
+            Owner password
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              name="password"
+            />
+          </label>
+          <button className="primary">Sign in</button>
+          {state === "Try again" && (
+            <p role="alert">
+              Sign-in failed. Check your password or retry in five minutes.
+            </p>
+          )}
+        </form>
+      ) : (
+        state
+      )}
+    </section>
+  );
 }
 createRoot(document.getElementById("root")!).render(<Gate />);

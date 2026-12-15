@@ -43,3 +43,17 @@ class Models(unittest.TestCase):
         replay=Desk(Config(provider="recorded"),Recorded({d.log[0]["request"]:
             ('{"action":"buy","reason":"diversification"}',1,None)}))
         self.assertEqual(replay.vote("Balanced",{},OPEN),"buy")
+
+    def test_conflicting_or_malformed(self):
+        item=Evidence("synthetic","PINE","price",OPEN,OPEN,"id","10")
+        for items in ([item,replace(item,value="12")],[replace(item,value="...")]):
+            self.assertEqual(Desk().assess("PINE",items,OPEN)["consensus"],"abstain")
+
+    def test_per_agent_and_spend(self):
+        d=Desk(Config(per_agent=1))
+        self.assertEqual(d.vote("Balanced","a",OPEN),"buy")
+        self.assertEqual(d.vote("Balanced","b",OPEN),"abstain")
+        self.assertEqual(d.vote("Aggressive","b",OPEN),"buy")
+        for c in (Config(price="0.01",daily="0",monthly="10"),
+                  Config(price="0.01",daily="10",monthly="0")):
+            self.assertEqual(Desk(c).vote("Aggressive",{},OPEN),"abstain")

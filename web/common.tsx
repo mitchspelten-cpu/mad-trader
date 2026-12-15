@@ -46,7 +46,9 @@ export const names: Record<string, string> = {
 export const Context = createContext<any>(null);
 export const useApp = () => useContext(Context);
 export let csrf = "";
-export function identify(value:string){csrf=value}
+export function identify(value: string) {
+  csrf = value;
+}
 export async function api(path: string, body?: unknown) {
   const r = await fetch(
     "/api/v1/" + path,
@@ -56,7 +58,7 @@ export async function api(path: string, body?: unknown) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Command": crypto.randomUUID().replaceAll("-",""),
+            "X-Command": crypto.randomUUID().replaceAll("-", ""),
             "X-CSRF": csrf,
             "X-Mad-Local": "draft-or-simulation",
           },
@@ -64,7 +66,8 @@ export async function api(path: string, body?: unknown) {
         }
       : { signal: AbortSignal.timeout(8000) },
   );
-  if(r.status===401 && path!=="login") window.dispatchEvent(new Event("expired"));
+  if (r.status === 401 && path !== "login")
+    window.dispatchEvent(new Event("expired"));
   if (!r.ok)
     throw Object.assign(
       Error(
@@ -150,7 +153,10 @@ export function Inspector({ item, close }: { item: Row; close: () => void }) {
           <X />
         </button>
       </div>
-      <p>{snap?.id} · USD · Exact values and UTC source times</p>
+      <p>
+        {item.unified ? "Unified simulation" : snap?.id} · USD · Exact values
+        and UTC source times
+      </p>
       <pre>{JSON.stringify(item, null, 2)}</pre>
     </aside>
   );

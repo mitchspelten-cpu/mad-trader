@@ -12,7 +12,11 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
-from . import auth
+from . import auth, session
+from .research import ask, structured_request, Desk
+from ..execution.scenario import clock
+
+supervisor = session.Supervisor()
 from .store import HOME, db, initialize, load, encode, now
 from .jobs import Manager, request
 from .views import Filters, Zone, Period, project, productivity
@@ -24,19 +28,25 @@ BASE = "/api/v1"
 @asynccontextmanager
 async def lifespan(app):
     import asyncio
+    if (HOME/"QUARANTINE").exists():
+        raise RuntimeError("Restore requires independent reconciliation")
     initialize()
     with (HOME/"operator.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         manager.recover()
+        session.recover(HOME)
+        app.state.desk = Desk()
         async def supervise():
             while True:
                 await asyncio.sleep(1)
                 manager.reap()
+                supervisor.reap(HOME)
         task = asyncio.create_task(supervise())
         try:
             yield
         finally:
             task.cancel()
+            supervisor.reap(HOME,True)
             manager.close()
 
 
@@ -55,6 +65,8 @@ async def boundary(r:Request, call_next):
         return error(403)
     if h.get("sec-fetch-site","none") not in ("same-origin","none"):
         return error(403)
+    if r.method=="POST" and r.url.query:
+        return error(400)
     if len(r.url.query)>2048:
         return error(413)
     if r.method != "GET":
@@ -62,7 +74,7 @@ async def boundary(r:Request, call_next):
             return error(403)
         if h.get("content-type")!="application/json" or "transfer-encoding" in h:
             return error(415)
-        if not h.get("content-length","").isdigit() or int(h["content-length"])>8192:
+        if len(h.get("content-length",""))>5 or not h.get("content-length","").isdigit() or int(h["content-length"])>8192:
             return error(413)
     try:
         action = r.url.path.removeprefix(BASE+"/")
@@ -76,8 +88,10 @@ async def boundary(r:Request, call_next):
         response = await call_next(r)
         if command:
             with db() as c:
-                c.execute("UPDATE commands SET outcome=? WHERE id=?",
-                          (str(response.status_code),r.headers["x-command"]))
+                body = json.loads(await r.body()) if response.status_code<400 else {}
+                ref = body.get("id") or body.get("review") or body.get("kind") if isinstance(body,dict) else None
+                c.execute("UPDATE commands SET target=target||?, outcome=? WHERE id=?",
+                          ("/"+str(ref) if ref else "",str(response.status_code),r.headers["x-command"]))
     except Exception:
         return error(500)
     response.headers.update({"Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
@@ -227,6 +241,7 @@ class PlannedPolicy(Strict):
 
 
 class Catalog(BaseModel):
+    unified:dict[str,JsonValue]
     planned:PlannedPolicy=PlannedPolicy()
     experiments:list[Run]
     drafts:list[dict[str,JsonValue]]
@@ -304,9 +319,9 @@ async def catalog()->Catalog:
         rows = c.execute("""SELECT id,kind,state,progress,created,requested,receipt,source,digest FROM runs
             ORDER BY state='running' DESC,state='recorded' DESC,created DESC LIMIT 100""")
         saved = c.execute("SELECT body FROM prefs").fetchone()
-        return Catalog(experiments=[dict(x) for x in rows], preferences=json.loads(saved[0]) if saved else Preferences(),
+        return Catalog(unified=json.loads(encode(session.snapshot(HOME))),experiments=[dict(x) for x in rows], preferences=json.loads(saved[0]) if saved else Preferences(),
             drafts=[json.loads(r[0]) for r in c.execute("SELECT body FROM drafts ORDER BY rowid DESC LIMIT 100")],
-            capabilities=dict(broker="Disconnected",payment="Unavailable",research="Local drafts",execution="Offline script only"))
+            capabilities=dict(broker="Disconnected",payment="Unavailable",research="Synthetic structured reports",execution="Offline sessions only"))
 
 
 @app.get(BASE+"/snapshot/{key}")
@@ -355,8 +370,12 @@ def persist(kind, draft):
         result = dict(draft.model_dump(),id=key,kind=kind,state="Draft",confirmation="Unconfirmed",
                       execution="Disabled",created=json.loads(existing[0])["created"] if existing else now(),
                       settlement=None,reconciliation="Unavailable")
+        if kind=="research":
+            result["analysis"]=ask(draft.message,clock(1).now,app.state.desk)
+            result["proposal"]=structured_request(draft.message)
+            result["job"]=key
         c.execute("INSERT OR REPLACE INTO drafts VALUES(?,?,?)",(key,kind,encode(result)))
-        return result
+        return json.loads(encode(result))
 
 
 @app.post(BASE+"/funding")
@@ -391,6 +410,8 @@ class Start(Strict):
 
 @app.post(BASE+"/start")
 async def start(d:Start)->Target:
+    if session.snapshot(HOME)["state"] not in ("Unconfigured","Ready","Canceled"):
+        raise ValueError("Isolated session required")
     return Target(id=manager.start(d.kind))
 
 
@@ -401,6 +422,73 @@ async def stop(d:Target)->Run:
         if row.id==d.id:
             return row
     raise HTTPException(404)
+
+
+class Review(Strict):
+    review: Annotated[str, Field(pattern="^[a-f0-9]{64}$")]
+
+
+class Confirmation(Review):
+    reserve: Annotated[str,Field(pattern=r"^(?:[0-9]|[1-8][0-9])$")]
+    cadence: Annotated[int,Field(ge=1,le=8)]
+    requests: Annotated[int,Field(ge=1,le=24)] = 24
+
+
+@app.post(BASE+"/confirm")
+async def confirm(d:Confirmation):
+    if d.review!=session.TERMS.fingerprint or session.snapshot(HOME)["state"]!="Unconfigured":
+        raise ValueError("Invalid terms")
+    session.Control(HOME).initialize(d.model_dump())
+    return {"state":"Ready"}
+
+
+@app.post(BASE+"/cancel")
+async def cancel(d:Review):
+    if d.review!=session.TERMS.fingerprint:
+        raise ValueError("Invalid terms")
+    session.Control(HOME).append("Canceled",{"actor":"owner","review":d.review})
+    return {"state":"Canceled"}
+
+
+@app.post(BASE+"/authorize")
+async def authorize(d:Review):
+    with db() as c:
+        if c.execute("SELECT 1 FROM runs WHERE state IN ('running','interrupted','failed')").fetchone():
+            raise ValueError("Reconcile runs first")
+    supervisor.start(HOME,d.review)
+    return {"state":"Monitoring"}
+
+
+@app.post(BASE+"/interrupt")
+async def interrupt(d:Strict):
+    return session.stop(HOME)
+
+
+@app.post(BASE+"/quarantine")
+async def quarantine(d:Strict):
+    if supervisor.child:
+        raise ValueError("Worker present")
+    return session.quarantine(HOME)
+
+
+@app.post(BASE+"/reconcile")
+async def reconcile(d:Target):
+    if manager.worker or supervisor.child:
+        raise ValueError("Worker present")
+    with db() as c:
+        row=c.execute("SELECT kind,state FROM runs WHERE id=?",(d.id,)).fetchone()
+        if not row or row["state"] not in ("interrupted","failed"):
+            raise ValueError("No interruption")
+        receipt=None
+        if row["kind"]=="simulate":
+            from .jobs import verify_stop, Execution, RiskController, Ledger, market
+            from ..replay import SimulationClock, timestamp
+            risk=RiskController(Ledger(HOME/(d.id+".sqlite")),d.id,market())
+            at=SimulationClock(timestamp(risk.audit()["events"][-1]["at"]))
+            risk.halt(at)
+            receipt=verify_stop(Execution(risk),at)
+        c.execute("UPDATE runs SET state='quarantined',receipt=? WHERE id=?",(receipt,d.id))
+    return {"state":"quarantined","receipt":receipt}
 
 
 app.mount("/",StaticFiles(directory=HOME/"web/dist",html=True,check_dir=False))
